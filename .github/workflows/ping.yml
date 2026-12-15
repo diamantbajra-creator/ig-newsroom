@@ -1,0 +1,18 @@
+name: ping-routine
+on:
+  workflow_dispatch: {}
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Test the Claude routine link (no publishing)
+        env:
+          TOKEN: ${{ secrets.ROUTINE_FIRE_TOKEN }}
+        run: |
+          code=$(curl -s -o out.json -w '%{http_code}' -X POST \
+            "https://api.anthropic.com/v1/claude_code/routines/trig_017DoZb4Vg1gBu1T4JTWxjjd/fire" \
+            -H "Authorization: Bearer $(echo -n "$TOKEN" | tr -d '[:space:]')" \
+            -H "anthropic-version: 2026-10-21" -H "Content-Type: application/json" \
+            -d '{"text":"TEST I LIDHJES: kjo nuk eshte ngjarje lajmi. Mos publiko asgje dhe mos ndrysho asgje. Pergjigju vetem: Lidhja me monitorin funksionon."}')
+          echo "HTTP $code"; grep -o '"type":"[a-z_]*"' out.json; test "$code" = "200"
