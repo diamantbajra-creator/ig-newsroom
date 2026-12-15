@@ -1,0 +1,34 @@
+name: monitor
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: monitor
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Monitor (no AI unless an event scores 75+)
+        id: mon
+        env:
+          ROUTINE_FIRE_URL: ${{ secrets.ROUTINE_FIRE_URL }}
+          ROUTINE_FIRE_TOKEN: ${{ secrets.ROUTINE_FIRE_TOKEN }}
+        run: |
+          set +e
+          python3 monitor/monitor.py
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+      - name: Save state
+        run: |
+          git config user.name "newsroom-bot"
+          git config user.email "newsroom-bot@users.noreply.github.com"
+          git add data/state.db
+          git diff --cached --quiet || (git commit -m "state [skip ci]" && git pull --rebase -X ours && git push)
+      - name: Notify (fails the run so GitHub emails the owner)
+        if: steps.mon.outputs.code != '0'
+        run: exit 1
