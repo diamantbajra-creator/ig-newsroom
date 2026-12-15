@@ -382,7 +382,8 @@ def build_text(payload):
 
 
 def fire_routine(payload):
-    url, tok = os.environ.get("ROUTINE_FIRE_URL"), os.environ.get("ROUTINE_FIRE_TOKEN")
+    url = os.environ.get("ROUTINE_FIRE_URL") or "https://api.anthropic.com/v1/claude_code/routines/trig_017DoZb4Vg1gBu1T4JTWxjjd/fire"
+    tok = (os.environ.get("ROUTINE_FIRE_TOKEN") or "").strip()
     text = build_text(payload)
     if not url or not tok:
         print("DRY-RUN fire:\n" + text)
