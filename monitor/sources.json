@@ -1,21 +1,117 @@
 [
- {"id":"openai","tier":"primary","type":"rss","url":"https://openai.com/news/rss.xml"},
- {"id":"anthropic","tier":"primary","type":"links","url":"https://www.anthropic.com/news","pattern":"^https://www\\.anthropic\\.com/news/[a-z0-9-]+$"},
- {"id":"google-blog","tier":"primary","type":"rss","url":"https://blog.google/rss/"},
- {"id":"deepmind","tier":"primary","type":"rss","url":"https://deepmind.google/blog/rss.xml"},
- {"id":"meta-newsroom","tier":"primary","type":"rss","url":"https://about.fb.com/feed/"},
- {"id":"instagram-blog","tier":"primary","type":"links","url":"https://about.instagram.com/blog","pattern":"^https://about\\.instagram\\.com/blog/announcements/[a-z0-9-]+/?$"},
- {"id":"youtube-blog","tier":"primary","type":"rss","url":"https://blog.youtube/rss/"},
- {"id":"tiktok-newsroom","tier":"primary","type":"links","url":"https://newsroom.tiktok.com/en-us","pattern":"^https://newsroom\\.tiktok\\.com/[a-z0-9-]+(/[a-z0-9-]+)?/?$"},
- {"id":"microsoft-blog","tier":"primary","type":"rss","url":"https://blogs.microsoft.com/feed/"},
- {"id":"techcrunch-ai","tier":"media","type":"rss","url":"https://techcrunch.com/category/artificial-intelligence/feed/"},
- {"id":"theverge","tier":"media","type":"rss","url":"https://www.theverge.com/rss/index.xml"},
- {"id":"socialmediatoday","tier":"media","type":"rss","url":"https://www.socialmediatoday.com/feeds/news/"},
- {"id":"telegrafi","tier":"media","type":"rss","url":"https://telegrafi.com/feed/"},
- {"id":"kallxo","tier":"media","type":"rss","url":"https://kallxo.com/feed/"},
- {"id":"euronews-al","tier":"media","type":"rss","url":"https://euronews.al/feed"},
- {"id":"reporter-al","tier":"media","type":"rss","url":"https://www.reporter.al/feed/"},
- {"id":"gnews-ai-sq","tier":"discovery","type":"rss","url":"https://news.google.com/rss/search?q=(ChatGPT+OR+OpenAI+OR+Instagram+OR+TikTok+OR+%22inteligjenca+artificiale%22)+when:1d&hl=sq&gl=AL&ceid=AL:sq"},
- {"id":"gnews-ai-en","tier":"discovery","type":"rss","url":"https://news.google.com/rss/search?q=(OpenAI+OR+Anthropic+OR+Gemini+OR+%22Meta+AI%22+OR+Instagram)+launch+when:1d&hl=en-US&gl=US&ceid=US:en"},
- {"id":"gnews-kosovo-tech","tier":"discovery","type":"rss","url":"https://news.google.com/rss/search?q=Kosov%C3%AB+(teknologji+OR+digjital+OR+ekonomi)+when:1d&hl=sq&gl=XK&ceid=XK:sq"}
+ {
+  "id": "openai",
+  "tier": "primary",
+  "type": "rss",
+  "url": "https://openai.com/news/rss.xml"
+ },
+ {
+  "id": "anthropic",
+  "tier": "primary",
+  "type": "links",
+  "url": "https://www.anthropic.com/news",
+  "pattern": "^https://www\\.anthropic\\.com/news/[a-z0-9-]+$"
+ },
+ {
+  "id": "google-blog",
+  "tier": "primary",
+  "type": "rss",
+  "url": "https://blog.google/rss/"
+ },
+ {
+  "id": "deepmind",
+  "tier": "primary",
+  "type": "rss",
+  "url": "https://deepmind.google/blog/rss.xml"
+ },
+ {
+  "id": "meta-newsroom",
+  "tier": "primary",
+  "type": "rss",
+  "url": "https://about.fb.com/feed/"
+ },
+ {
+  "id": "instagram-official",
+  "tier": "primary",
+  "type": "rss",
+  "url": "https://news.google.com/rss/search?q=site:about.instagram.com+OR+site:creators.instagram.com+when:7d&hl=en-US&gl=US&ceid=US:en"
+ },
+ {
+  "id": "youtube-blog",
+  "tier": "primary",
+  "type": "rss",
+  "url": "https://blog.youtube/rss/"
+ },
+ {
+  "id": "tiktok-official",
+  "tier": "primary",
+  "type": "rss",
+  "url": "https://news.google.com/rss/search?q=site:newsroom.tiktok.com+when:7d&hl=en-US&gl=US&ceid=US:en"
+ },
+ {
+  "id": "microsoft-blog",
+  "tier": "primary",
+  "type": "rss",
+  "url": "https://blogs.microsoft.com/feed/"
+ },
+ {
+  "id": "techcrunch-ai",
+  "tier": "media",
+  "type": "rss",
+  "url": "https://techcrunch.com/category/artificial-intelligence/feed/"
+ },
+ {
+  "id": "theverge",
+  "tier": "media",
+  "type": "rss",
+  "url": "https://www.theverge.com/rss/index.xml"
+ },
+ {
+  "id": "socialmediatoday",
+  "tier": "media",
+  "type": "rss",
+  "url": "https://www.socialmediatoday.com/feeds/news/"
+ },
+ {
+  "id": "telegrafi",
+  "tier": "media",
+  "type": "rss",
+  "url": "https://telegrafi.com/feed/"
+ },
+ {
+  "id": "kallxo",
+  "tier": "media",
+  "type": "rss",
+  "url": "https://kallxo.com/feed/"
+ },
+ {
+  "id": "euronews-al",
+  "tier": "media",
+  "type": "rss",
+  "url": "https://euronews.al/feed"
+ },
+ {
+  "id": "reporter-al",
+  "tier": "media",
+  "type": "rss",
+  "url": "https://www.reporter.al/feed/"
+ },
+ {
+  "id": "gnews-ai-sq",
+  "tier": "discovery",
+  "type": "rss",
+  "url": "https://news.google.com/rss/search?q=(ChatGPT+OR+OpenAI+OR+Instagram+OR+TikTok+OR+%22inteligjenca+artificiale%22)+when:1d&hl=sq&gl=AL&ceid=AL:sq"
+ },
+ {
+  "id": "gnews-ai-en",
+  "tier": "discovery",
+  "type": "rss",
+  "url": "https://news.google.com/rss/search?q=(OpenAI+OR+Anthropic+OR+Gemini+OR+%22Meta+AI%22+OR+Instagram)+launch+when:1d&hl=en-US&gl=US&ceid=US:en"
+ },
+ {
+  "id": "gnews-kosovo-tech",
+  "tier": "discovery",
+  "type": "rss",
+  "url": "https://news.google.com/rss/search?q=Kosov%C3%AB+(teknologji+OR+digjital+OR+ekonomi)+when:1d&hl=sq&gl=XK&ceid=XK:sq"
+ }
 ]
