@@ -336,6 +336,8 @@ class Monitor:
                 self.con.execute("insert into sources(id) values(?)", (src["id"],)); row = (None, None, None, 0, 0)
             etag, lm, bh, baselined, fails = row
             self.stats["checked"] += 1
+            if "news.google." in src["url"] and self.fetch is http_get:
+                time.sleep(2)  # Google News rate-limits bursts
             try:
                 status, body, n_etag, n_lm = self.fetch(src["url"], etag, lm)
             except Exception as e:  # network
