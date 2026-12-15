@@ -182,8 +182,16 @@ def score_event(ev_text, tier, cfg, published, n_domains, t_now):
         s += min(ent, 25); reasons.append(f"entity+{min(ent, 25)}")
     if any(k in text for k in cfg["action_terms"]):
         s += cfg["action_bonus"]; reasons.append(f"action+{cfg['action_bonus']}")
-    if any(k in text for k in cfg["local"]):
-        s += cfg["local_bonus"]; reasons.append(f"local+{cfg['local_bonus']}")
+    kosovo = any(k in text for k in cfg["kosovo_terms"])
+    topic = any(k in text for k in cfg["kosovo_topic_terms"])
+    ks_topic = kosovo and topic
+    regional = (not kosovo) and any(k in text for k in cfg["regional_terms"])
+    if kosovo:
+        s += cfg["kosovo_bonus"]; reasons.append(f"kosovo+{cfg['kosovo_bonus']}")
+        if ks_topic:
+            s += cfg["kosovo_topic_bonus"]; reasons.append(f"kosovo-topic+{cfg['kosovo_topic_bonus']}")
+    elif regional:
+        s += cfg["regional_bonus"]; reasons.append(f"regional+{cfg['regional_bonus']}")
     if any(k in text for k in cfg["noise_terms"]):
         s -= cfg["noise_penalty"]; reasons.append(f"noise-{cfg['noise_penalty']}")
     age_h = (t_now - published).total_seconds() / 3600 if published else 0
@@ -195,7 +203,7 @@ def score_event(ev_text, tier, cfg, published, n_domains, t_now):
     extra = min(cfg["extra_source_cap"], cfg["extra_source_bonus"] * max(0, n_domains - 1))
     if extra:
         s += extra; reasons.append(f"sources+{extra}")
-    if not ent and not any(k in text for k in cfg["local"]):
+    if not ent and not ks_topic and not (regional and topic):
         s = min(s, 45); reasons.append("off-topic-cap")
     return max(0, min(100, s)), reasons
 

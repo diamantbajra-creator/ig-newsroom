@@ -9,3 +9,7 @@ Monitor pa AI për redaksinë e @diamantbajra.
 - Pauzë: krijo skedarin `PAUSED` në rrënjë ose vendos `"paused": true`. Asgjë nuk dërgohet derisa ta heqësh.
 - `data/published.json`: temat e publikuara (i shkruan detyra e Claude), që të mos ndizet përsëri për të njëjtën temë.
 - Testet: `python3 -m unittest discover -s tests -v`.
+
+## Kosova e para
+
+Kosova është vendi primar. Një ngjarje që përmend Kosovën merr +18 pikë, dhe +10 të tjera kur lidhet me ekonominë, teknologjinë, biznesin ose AI-në. Lajmet politike për Kosovën pa lidhje me këto tema mbeten nën 50 dhe nuk e aktivizojnë Claude. Shqipëria dhe rajoni marrin vetëm +6. Burimet kosovare: Koha, Gazeta Express, Nacionale, Kosovapress, Ekonomia Online, Prishtina Insight, Telegrafi, Kallxo, si edhe kërkime Google News për faqet e Qeverisë, BQK-së dhe ARKEP-it.

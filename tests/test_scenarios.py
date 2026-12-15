@@ -140,5 +140,15 @@ class Scenarios(unittest.TestCase):
         self.assertEqual(len(self.fire.calls), 1); self.assertTrue(m.attention)
 
 
+    def test_kosovo_first_scoring(self):
+        cfg, t = self.cfg, T0
+        ks_tech = M.score_event("Kosova lanson platformën digjitale për bizneset, BQK prezanton pagesat e reja", "media", cfg, t, 1, t)[0]
+        ks_politics = M.score_event("Kuvendi i Kosovës mbledh seancën e radhës për zgjedhjet", "media", cfg, t, 1, t)[0]
+        al_tech = M.score_event("Shqipëria lanson platformën digjitale për bizneset", "media", cfg, t, 1, t)[0]
+        self.assertGreaterEqual(ks_tech, 75)      # Kosovo + economy/tech: activates
+        self.assertLess(ks_politics, 50)          # Kosovo politics, no tech/economy: ignored
+        self.assertLess(al_tech, ks_tech)         # Albania ranks below Kosovo
+        self.assertLess(al_tech, 75)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

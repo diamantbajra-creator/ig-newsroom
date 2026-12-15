@@ -113,5 +113,53 @@
   "tier": "discovery",
   "type": "rss",
   "url": "https://news.google.com/rss/search?q=Kosov%C3%AB+(teknologji+OR+digjital+OR+ekonomi)+when:1d&hl=sq&gl=XK&ceid=XK:sq"
+ },
+ {
+  "id": "gnews-kosovo-gov",
+  "tier": "primary",
+  "type": "rss",
+  "url": "https://news.google.com/rss/search?q=site:rks-gov.net+OR+site:bqk-kos.org+OR+site:arkep-rks.org+when:7d&hl=sq&gl=XK&ceid=XK:sq"
+ },
+ {
+  "id": "gnews-kosovo-biznes",
+  "tier": "discovery",
+  "type": "rss",
+  "url": "https://news.google.com/rss/search?q=Kosov%C3%AB+(biznes+OR+investim+OR+BQK+OR+ATK+OR+startup+OR+%22inteligjenc%C3%ABs+artificiale%22)+when:1d&hl=sq&gl=XK&ceid=XK:sq"
+ },
+ {
+  "id": "gazetaexpress",
+  "tier": "media",
+  "type": "rss",
+  "url": "https://www.gazetaexpress.com/feed/"
+ },
+ {
+  "id": "koha",
+  "tier": "media",
+  "type": "rss",
+  "url": "https://www.koha.net/feed"
+ },
+ {
+  "id": "nacionale",
+  "tier": "media",
+  "type": "rss",
+  "url": "https://nacionale.com/feed"
+ },
+ {
+  "id": "kosovapress",
+  "tier": "media",
+  "type": "rss",
+  "url": "https://kosovapress.com/feed/"
+ },
+ {
+  "id": "ekonomiaonline",
+  "tier": "media",
+  "type": "rss",
+  "url": "https://www.ekonomiaonline.com/feed/"
+ },
+ {
+  "id": "prishtinainsight",
+  "tier": "media",
+  "type": "rss",
+  "url": "https://prishtinainsight.com/feed/"
  }
 ]
