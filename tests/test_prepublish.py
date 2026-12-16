@@ -41,5 +41,28 @@ class Prepublish(unittest.TestCase):
                            slide("TË DHËNAT: 2025–2026", "<svg><text>2025</text><text>2026</text></svg>", "Eurostat, INSTAT", [2025, 2026])]}
         self.assertEqual(PC.check(spec), [])
 
+    def test_photo_needs_one_image_and_same_rules(self):
+        one = slide("TË DHËNAT: 2025", "<p>Kosova 45%</p>", "Eurostat", [2025])
+        self.assertEqual(PC.check({"format": "photo", "caption": "", "slides": [one]}), [])
+        self.assertTrue(PC.check({"format": "photo", "caption": "", "slides": [one, one]}))
+        old = slide("15.12.2026", "<p>Kosova 45%</p>", "Eurostat", [2025])
+        self.assertTrue(PC.check({"format": "photo", "caption": "", "slides": [old]}))
+
+    def reel(self, **kw):
+        r = {"format": "reel", "data_years": [2025], "source_published": "2026-06-05", "badge": "TË DHËNAT: 2025",
+             "cards": [{"text": "45% NË KOSOVË"}, {"text": "33% NË BE"}], "script": "Në vitin 2025, 45%.", "caption": "Të dhënat 2025."}
+        r.update(kw); return r
+
+    def test_reel_passes_and_blocks(self):
+        self.assertEqual(PC.check(self.reel()), [])
+        self.assertTrue(PC.check(self.reel(badge="15.12.2026")))                     # publish date as badge
+        self.assertTrue(PC.check(self.reel(script="Në vitin 2026, 45%.")))           # wrong year spoken
+        self.assertTrue(PC.check(self.reel(cards=[{"text": "KOSOVA 2026"}])))        # wrong year on screen
+        self.assertTrue(PC.check(self.reel(cards=[])))
+        mixed = self.reel(cards=[{"text": "45% NË KOSOVË"}, {"text": "FIRMAT BE 32,5%", "data_years": [2026]}])
+        self.assertTrue(PC.check(mixed))                                             # 2026 card without its own label
+        mixed["cards"][1]["text"] = "TË DHËNAT: 2026 · FIRMAT BE 32,5%"
+        self.assertEqual(PC.check(mixed), [])
+
 if __name__ == "__main__":
     unittest.main()
