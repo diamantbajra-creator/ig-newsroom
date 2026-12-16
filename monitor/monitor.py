@@ -192,6 +192,8 @@ def score_event(ev_text, tier, cfg, published, n_domains, t_now):
             s += cfg["kosovo_topic_bonus"]; reasons.append(f"kosovo-topic+{cfg['kosovo_topic_bonus']}")
     elif regional:
         s += cfg["regional_bonus"]; reasons.append(f"regional+{cfg['regional_bonus']}")
+    if any(k in text for k in cfg.get("political_terms", [])):
+        s -= cfg["political_penalty"]; reasons.append(f"political-{cfg['political_penalty']}")
     if any(k in text for k in cfg["noise_terms"]):
         s -= cfg["noise_penalty"]; reasons.append(f"noise-{cfg['noise_penalty']}")
     age_h = (t_now - published).total_seconds() / 3600 if published else 0
@@ -307,7 +309,8 @@ class Monitor:
     def queue(self, eid, sc, reasons, risk, it):
         title, purl, doms, first = self.con.execute("select title,primary_url,domains,first_seen from events where id=?", (eid,)).fetchone()
         support = [u for (u,) in self.con.execute("select url from items where event_id=? and url!=? limit 5", (eid, purl))]
-        payload = {"event_id": eid, "kind": "risk" if risk else "news", "score": sc, "reasons": reasons, "title": title,
+        political = any(k in (title or "").lower() or k in (it.get("summary") or "").lower() for k in self.cfg.get("political_terms", []))
+        payload = {"event_id": eid, "kind": "risk" if risk else ("review" if political else "news"), "score": sc, "reasons": reasons, "title": title,
                    "source": purl, "published": iso(it["published"]) if it["published"] else first,
                    "excerpt": (it.get("summary") or "")[:400], "supporting": support, "domains": json.loads(doms)}
         self.con.execute("update events set status='fired', score=?, reasons=?, fired_at=?, fire_count=fire_count+1 where id=?",
@@ -386,6 +389,8 @@ def build_text(payload):
         lines.append(f"Ekstrakti: {p['excerpt']}")
     if p["supporting"]:
         lines.append("Burime mbështetëse: " + " | ".join(p["supporting"]))
+    if p["kind"] == "review":
+        lines.append("POLITIKË/INSTITUCION: REQUIRES_MANUAL_REVIEW. Mos planifiko në Buffer; ruaje vetëm si draft dhe kërko aprovimin e Diamantit (redaksia.md).")
     return "\n".join(lines)
 
 

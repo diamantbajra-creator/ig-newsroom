@@ -150,5 +150,17 @@ class Scenarios(unittest.TestCase):
         self.assertLess(al_tech, ks_tech)         # Albania ranks below Kosovo
         self.assertLess(al_tech, 75)
 
+    def test_political_institutional_not_auto_activated(self):
+        cfg, t = self.cfg, T0
+        gov = M.score_event("Qeveria e Kosovës miraton akcizën e re për veturat, Murati prezanton normat", "media", cfg, t, 3, t)
+        self.assertLess(gov[0], 75); self.assertIn("political-25", gov[1])
+        tech = M.score_event("Kosova lanson platformën digjitale për bizneset, BQK prezanton pagesat e reja", "media", cfg, t, 1, t)[0]
+        self.assertGreaterEqual(tech, 75)
+
+    def test_review_flag_in_payload_text(self):
+        txt = M.build_text(json.dumps({"event_id": 1, "kind": "review", "score": 80, "reasons": [], "title": "Qeveria miraton",
+                                        "source": "https://x", "published": "", "excerpt": "", "supporting": []}))
+        self.assertIn("REQUIRES_MANUAL_REVIEW", txt)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

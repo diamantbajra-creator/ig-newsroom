@@ -13,3 +13,7 @@ Monitor pa AI për redaksinë e @diamantbajra.
 ## Kosova e para
 
 Kosova është vendi primar. Një ngjarje që përmend Kosovën merr +18 pikë, dhe +10 të tjera kur lidhet me ekonominë, teknologjinë, biznesin ose AI-në. Lajmet politike për Kosovën pa lidhje me këto tema mbeten nën 50 dhe nuk e aktivizojnë Claude. Shqipëria dhe rajoni marrin vetëm +6. Burimet kosovare: Koha, Gazeta Express, Nacionale, Kosovapress, Ekonomia Online, Prishtina Insight, Telegrafi, Kallxo, si edhe kërkime Google News për faqet e Qeverisë, BQK-së dhe ARKEP-it.
+
+## Pavarësia editoriale (16.12.2026)
+
+Ngjarjet politike ose institucionale (qeveria, ministrat, partitë, zgjedhjet, komunikatat) marrin −25 pikë, kështu që zakonisht mbeten nën 75 dhe nuk e aktivizojnë Claude. Kur një ngjarje e tillë kalon megjithatë, dërgohet me llojin "review" dhe shënimin REQUIRES_MANUAL_REVIEW: detyra nuk e planifikon në Buffer pa aprovimin e Diamantit.

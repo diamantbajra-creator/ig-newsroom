@@ -116,7 +116,7 @@
  },
  {
   "id": "gnews-kosovo-gov",
-  "tier": "primary",
+  "tier": "discovery",
   "type": "rss",
   "url": "https://news.google.com/rss/search?q=site:rks-gov.net+OR+site:bqk-kos.org+OR+site:arkep-rks.org+when:7d&hl=sq&gl=XK&ceid=XK:sq"
  },
