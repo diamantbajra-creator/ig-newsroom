@@ -129,25 +129,65 @@ class Gate(unittest.TestCase):
             else:
                 os.remove(path)
 
-    def test_cost_cap_stops_new_runs_and_notifies(self):
-        # two runs already this month cost $39.50 in measured usage: the $40 monthly cap leaves no room for a $0.70 run
+    def test_token_share_cap_stops_new_runs_and_notifies(self):
+        # measured usage of runs already fired this week leaves no room for another run: no AI, a notice, monitoring goes on
         for i, sid in enumerate(("session_a", "session_b")):
-            self.con.execute("insert into outbox(event_id,payload,status,created,sent_at,session_url) values(?,?,?,?,?,?)",
-                             (100 + i, "{}", "sent", "2026-12-02T09:00:00Z", "2026-12-02T09:00:00Z", "https://claude.ai/code/" + sid))
+            self.con.execute("insert into outbox(event_id,payload,status,created,sent_at,session_url,est_tokens) values(?,?,?,?,?,?,?)",
+                             (100 + i, "{}", "sent", "2026-12-14T09:00:00Z", "2026-12-14T09:00:00Z", "https://claude.ai/code/" + sid, 1000000))
         t = self.clock[0]
         self.f.bodies[SRC[0]["url"]] = rss(OLD + [("Introducing GPT-6.4 for all ChatGPT users", "https://openai.com/index/a/", t, "")])
         self.clock[0] += dt.timedelta(minutes=30)
         m = M.Monitor(self.con, self.cfg, SRC, fetch=self.f.fetch, fire=self.fire, clock=lambda: self.clock[0], log=lambda *_: None,
-                      usage={"session_a": 20.0, "session_b": 19.5})
+                      usage={"session_a": 6_000_000, "session_b": 6_500_000})  # 12.5M this week, week cap 12M
         s = m.run()
         self.assertEqual(s["ai_calls"], 0); self.assertEqual(self.fire.calls, [])
-        self.assertTrue(any("Cost cap" in a for a in m.attention))
+        self.assertEqual(s["new_items"], 1)          # monitoring still ran
+        self.assertTrue(any("subscription" in a for a in m.attention))
 
     def test_unmeasured_runs_count_at_the_estimate(self):
         m = M.Monitor(self.con, self.cfg, SRC, log=lambda *_: None, usage={})
-        self.con.execute("insert into outbox(event_id,payload,status,created,sent_at,session_url) values(1,'{}','sent','x','2026-12-16T05:00:00Z','https://claude.ai/code/s1')")
-        self.assertAlmostEqual(m.spent_usd("2026-12-16"), self.cfg["budget"]["est_usd_per_run"])
+        self.con.execute("insert into outbox(event_id,payload,status,created,sent_at,session_url,est_tokens) values(1,'{}','sent','x','2026-12-16T05:00:00Z','https://claude.ai/code/s1',?)",
+                         (self.cfg["budget"]["est_tokens_per_run"],))
+        n, tok = m.used("2026-12-16T00:00:00Z")
+        self.assertEqual((n, tok), (1, self.cfg["budget"]["est_tokens_per_run"]))
 
+    def test_rate_limit_waits_for_retry_after_without_retries(self):
+        self.fire.results = [(False, "http 429 retry-after=7200")]
+        t = self.clock[0]
+        self.f.bodies[SRC[0]["url"]] = rss(OLD + [("Introducing GPT-6.4 for all ChatGPT users", "https://openai.com/index/a/", t, "")])
+        m, s = self.step(0)
+        self.assertEqual(len(self.fire.calls), 1); self.assertTrue(any("waits until" in a or "waiting until" in a for a in m.attention))
+        for _ in range(3):                                    # 30, 60, 90 minutes later: still inside the 2 h window
+            m, s = self.step(30)
+            self.assertEqual(s["ai_calls"], 0)
+        self.assertEqual(len(self.fire.calls), 1)
+        m, s = self.step(40)                                  # 130 minutes after the failure: window over, one retry
+        self.assertEqual(len(self.fire.calls), 2); self.assertEqual(s["fired"], 1)
+
+    def test_backoff_grows_and_resets_after_success(self):
+        self.fire.results = [(False, "http 503"), (False, "http 503"), (True, "https://claude.ai/code/session_ok")]
+        t = self.clock[0]
+        self.f.bodies[SRC[0]["url"]] = rss(OLD + [("Introducing GPT-6.4 for all ChatGPT users", "https://openai.com/index/a/", t, "")])
+        self.step(0)                                          # fail 1 -> hold 60 min
+        self.step(61)                                         # fail 2 -> hold 120 min
+        self.step(60)                                         # still held
+        self.assertEqual(len(self.fire.calls), 2)
+        m, s = self.step(61)                                  # success
+        self.assertEqual(len(self.fire.calls), 3); self.assertEqual(s["fired"], 1)
+        self.assertEqual(self.con.execute("select value from gate where key='hold_level'").fetchone()[0], "0")
+
+    def test_manual_hold_file_pauses_activation_but_not_monitoring(self):
+        path = os.path.join(M.ROOT, "data", "hold_until.txt")
+        t = self.clock[0]
+        open(path, "w").write(M.iso(t + dt.timedelta(days=1)))
+        try:
+            self.f.bodies[SRC[0]["url"]] = rss(OLD + [("Introducing GPT-6.4 for all ChatGPT users", "https://openai.com/index/a/", t, "")])
+            m, s = self.step(0)
+            self.assertEqual(self.fire.calls, []); self.assertEqual(s["new_items"], 1); self.assertEqual(s["held_for_capacity"], 1)
+        finally:
+            os.remove(path)
+        m, s = self.step(30)
+        self.assertEqual(len(self.fire.calls), 1)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -8,15 +8,18 @@
   "window_hours": 72,
   "budget": {
     "max_fires_per_day": 3,
-    "max_fires_per_month": 60,
+    "max_fires_per_week": 12,
+    "max_fires_per_month": 50,
     "max_fires_per_run": 1,
     "min_gap_minutes": 180,
     "est_tokens_per_run": 1000000,
     "max_tokens_per_day": 3000000,
-    "max_tokens_per_month": 60000000,
-    "est_usd_per_run": 0.7,
-    "max_usd_per_day": 2.5,
-    "max_usd_per_month": 40
+    "max_tokens_per_week": 12000000,
+    "max_tokens_per_month": 40000000,
+    "hold": {
+      "base_minutes": 60,
+      "max_minutes": 720
+    }
   },
   "cluster_similarity": 0.5,
   "tiers": {

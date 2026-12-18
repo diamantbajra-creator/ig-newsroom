@@ -109,7 +109,9 @@ class Scenarios(unittest.TestCase):
         self.f.bodies[SRC[0]["url"]] = rss(OLD + [("Introducing GPT-6.4 for all ChatGPT users", "https://openai.com/index/gpt-6-4/", t, "rolling out")])
         m, s = self.step()
         self.assertEqual(s["fired"], 0); self.assertEqual(len(self.fire.calls), 1)
-        m, s = self.step()  # nothing new upstream; outbox retried with identical payload
+        m, s = self.step(30)  # 30 min later the capacity back-off (60 min) still holds: no retry
+        self.assertEqual(s["fired"], 0); self.assertEqual(len(self.fire.calls), 1)
+        m, s = self.step(60)  # back-off over; outbox retried with identical payload
         self.assertEqual(s["fired"], 1); self.assertEqual(self.fire.calls[0], self.fire.calls[1])
         m, s = self.step()
         self.assertEqual(len(self.fire.calls), 2)

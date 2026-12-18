@@ -4,7 +4,7 @@
 Input: JSON files with a session record as Claude Code returns it (get_session), one per file.
     python3 tools/record_usage.py add PHASE session1.json [session2.json ...] [--published SESSION_ID ...]
     python3 tools/record_usage.py report [PHASE]       # per run and per publication
-    python3 tools/record_usage.py calibrate PHASE      # set est_usd/est_tokens per run from >= 5 measured runs
+    python3 tools/record_usage.py calibrate PHASE      # set est_tokens per run from >= 5 measured runs
 """
 import json, os, statistics, sys
 
@@ -63,13 +63,13 @@ def calibrate(phase):
     rs = [r for r in load()["runs"] if r["kind"] == "routine" and r.get("phase") == phase]
     if len(rs) < 5:
         sys.exit(f"only {len(rs)} measured runs in phase {phase}; need 5")
-    costs = sorted(r["cost_usd"] for r in rs); toks = sorted(sum(r.get(k, 0) for k in KEYS) for r in rs)
+    toks = sorted(sum(r.get(k, 0) for k in KEYS) for r in rs)
     p80 = lambda xs: xs[min(len(xs) - 1, int(round(0.8 * (len(xs) - 1))))]
     c = json.load(open(CONFIG, encoding="utf-8"))
-    c["budget"]["est_usd_per_run"] = round(max(statistics.mean(costs), p80(costs)), 2)
     c["budget"]["est_tokens_per_run"] = int(max(statistics.mean(toks), p80(toks)))
     json.dump(c, open(CONFIG, "w", encoding="utf-8"), ensure_ascii=False, indent=2); open(CONFIG, "a").write("\n")
-    print("budget estimates now:", {k: c["budget"][k] for k in ("est_usd_per_run", "est_tokens_per_run")})
+    print("budget estimate now:", {"est_tokens_per_run": c["budget"]["est_tokens_per_run"]},
+          "| dollar figures stay a comparison only (API-price equivalent), not a bill")
 
 
 if __name__ == "__main__":
