@@ -722,7 +722,12 @@ class Monitor:
     def run(self, rescan_hours=0):
         t_now = self.clock()
         self.bootstrap_products(t_now)
-        if rescan_hours:
+        # Recovery following the new launch scoring rules; persistent marker prevents repeated scans.
+        recovery = "recovery_launch_rules_20261218"
+        if not self.gate_get(recovery):
+            self.rescan(max(24, rescan_hours), t_now)
+            self.gate_set(recovery, iso(t_now))
+        elif rescan_hours:
             self.rescan(rescan_hours, t_now)
         for src in self.sources:
             row = self.con.execute("select etag,last_modified,body_hash,baselined,fail_count from sources where id=?", (src["id"],)).fetchone()
@@ -806,13 +811,13 @@ def fire_routine(payload):
     tok = (os.environ.get("ROUTINE_FIRE_TOKEN") or "").strip()
     text = build_text(payload)
     if not url or not tok:
-        print("DRY-RUN fire:\n" + text)
-        return True, "dry-run"
+        return False, "auth"  # missing credentials must never turn into a successful send
     req = urllib.request.Request(url, data=json.dumps({"text": text}).encode(), method="POST", headers={
         "Authorization": f"Bearer {tok}", "anthropic-version": "2026-10-21", "Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
-            return True, json.loads(r.read()).get("claude_code_session_url", "")
+            session = json.loads(r.read()).get("claude_code_session_url", "")
+            return (True, session) if isinstance(session, str) and session.startswith("https://") else (False, "uncertain: activation response missing session URL")
     except urllib.error.HTTPError as e:
         if e.code in (401, 403):
             return False, "auth"
