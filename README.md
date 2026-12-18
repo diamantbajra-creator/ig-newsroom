@@ -39,3 +39,12 @@ Para 18.12 çdo ngjarje mbi 75 pikë ndizte një run të plotë të Claude (Opus
 Prompt-i i detyrës është te `routine/prompt.md` (rruga "skip" me ≤6 thirrje; memoria dhe Buffer lexohen vetëm kur krijohet postim). Versioni i mëparshëm për rikthim: `routine/prompt-v1-15.12.md`.
 
 Matjet: `python3 tools/record_usage.py report`. Pas 5 run-eve të matura, `python3 tools/record_usage.py calibrate after` e vendos `est_tokens_per_run` nga tokenët e matur (tokenët input, output, cache read, cache write dhe kosto për çdo run, nga `data/usage.json`). Simulimi i historikut real përmes portës, pa AI: `python3 tools/replay_gate.py`.
+
+## Rikuperimi 18.12 (incident)
+- **Shkaku:** PR #3 numëronte 20 ekzekutimet e vjetra (39.1M tokena) kundër kufijve javorë/mujorë; `budget_ok` kthente "limit" përgjithmonë.
+- **Tani:** nuk ka kufij javorë/mujorë/tokenash. Vetëm ritëm: `max_fires_per_day` 8 (+4 për BREAKING_AI), pauzë 60 min (15 min për BREAKING_AI). Historiku para `budget.count_from` ruhet por nuk numërohet. Kufiri real është abonimi: një fire i refuzuar vendos pritjen (Retry-After / `data/hold_until.txt`). $0 shtesë.
+- **BREAKING_AI:** kompania (OpenAI, Meta, Google, Anthropic, Instagram, TikTok, YouTube…) është subjekti i një lansimi, me provë (burim primar, ≥2 domene ose produkt i mësuar), pa terma zhurme/spekulimi. Produktet mësohen nga titujt zyrtarë ("Introducing X", "X is now available"), tabela `products`. Nuk skadon në 12h por në 72h.
+- **Grupim:** deri 3 ngjarje në një ekzekutim (`batch`); risk shkon vetëm.
+- **Gjendje:** QUEUED, PROCESSING, PUBLISHED, SKIPPED, FAILED, EXPIRED, REVIEW (`python tools/status.py`). PUBLISHED/SKIPPED vijnë nga `data/outcomes.json`, jo nga radha.
+- **Njoftime:** BREAKING_AI në pritje ≥2h (titull, burim, arsye) dhe alarm pas 12h pa publikim; shkruhen në `data/alert.txt` dhe workflow-ja i hap/komenton issue `redaksia-alert`.
+- **Rivlerësim:** workflow_dispatch me `rescan_hours` rivlerëson ngjarjet e mbajtura me rregullat e reja, pa AI.

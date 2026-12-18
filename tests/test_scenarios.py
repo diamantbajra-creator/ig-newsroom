@@ -43,6 +43,7 @@ OLD = [("Our approach to safety research", "https://openai.com/index/old-post/",
 class Scenarios(unittest.TestCase):
     def setUp(self):
         self.cfg = M.load("config.json")
+        self.cfg["budget"]["count_from"] = ""
         self.con = sqlite3.connect(":memory:"); self.con.executescript(M.SCHEMA)
         self.f, self.fire = Fake(), Fire()
         self.f.bodies = {SRC[0]["url"]: rss(OLD), SRC[1]["url"]: rss([]), SRC[2]["url"]: rss([]),
@@ -135,13 +136,12 @@ class Scenarios(unittest.TestCase):
         self.assertEqual(len(self.fire.calls), 1); self.assertEqual(self.fire.calls[0]["kind"], "risk")
 
     def test_7_budget_cap(self):
-        self.cfg["budget"]["max_fires_per_day"] = 1
+        self.cfg["budget"]["max_fires_per_day"] = 1; self.cfg["budget"]["priority_extra_per_day"] = 0
         t = self.clock[0]
-        self.f.bodies[SRC[0]["url"]] = rss(OLD + [("Introducing GPT-6.4 for all ChatGPT users", "https://openai.com/index/gpt-6-4/", t, ""),
-                                                  ("Instagram launches a new Reels editor for creators", "https://openai.com/index/reels-editor/", t, "")])
-        m, s = self.step()
-        self.assertEqual(len(self.fire.calls), 1); self.assertTrue(m.attention)
-
+        self.f.bodies[SRC[0]["url"]] = rss(OLD + [("Introducing GPT-6.4 for all ChatGPT users", "https://openai.com/index/gpt-6-4/", t, "")])
+        m, s = self.step(); self.assertEqual(len(self.fire.calls), 1)
+        self.f.bodies[SRC[0]["url"]] = rss(OLD + [("Instagram launches a new Reels editor for creators", "https://openai.com/index/reels-editor/", t, "")])
+        m, s = self.step(); self.assertEqual(len(self.fire.calls), 1); self.assertTrue(m.attention)   # daily pacing reached: waits, notifies
 
     def test_kosovo_first_scoring(self):
         cfg, t = self.cfg, T0

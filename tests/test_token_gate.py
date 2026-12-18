@@ -11,6 +11,7 @@ UTC = dt.timezone.utc
 class Gate(unittest.TestCase):
     def setUp(self, start=dt.datetime(2026, 12, 16, 8, 0, tzinfo=UTC)):  # 09:00 in Prishtina
         self.cfg = M.load("config.json")
+        self.cfg["budget"]["count_from"] = ""     # tests run on 16.12 dates
         self.con = sqlite3.connect(":memory:"); self.con.executescript(M.SCHEMA)
         self.f, self.fire = Fake(), Fire()
         self.f.bodies = {SRC[0]["url"]: rss(OLD), SRC[1]["url"]: rss([]), SRC[2]["url"]: rss([]),
@@ -50,24 +51,23 @@ class Gate(unittest.TestCase):
         items = [(t, f"https://openai.com/index/x{i}/", self.clock[0], "available today") for i, t in enumerate(titles)]
         self.f.bodies[SRC[0]["url"]] = rss(OLD + items)
         m, s = self.step(0)
-        self.assertEqual(s["ai_calls"], 1)                      # one run per cycle, not five
-        for _ in range(12):                                     # until 00:24 UTC next day
+        self.assertEqual(s["ai_calls"], 1)                      # one run per cycle, not five (and 3 events share it)
+        for _ in range(12):                                     # until 00:00 UTC next day
             m, s = self.step(30)
         self.clock[0] = dt.datetime(2026, 12, 17, 0, 24, tzinfo=UTC)
         m, s = self.step(0)                                     # 01:24 in Prishtina: quiet hours
         self.assertEqual(s["ai_calls"], 0)
-        self.clock[0] = dt.datetime(2026, 12, 17, 6, 7, tzinfo=UTC)
-        m, s = self.step(0)                                     # 07:07 local, but events are >12h old
-        self.assertEqual(s["ai_calls"], 0); self.assertGreater(s["expired"], 0)
-        per_day = {}
-        for (sent,) in self.con.execute("select sent_at from outbox where status='sent'"):
-            per_day[sent[:10]] = per_day.get(sent[:10], 0) + 1
-        self.assertTrue(all(v <= self.cfg["budget"]["max_fires_per_day"] for v in per_day.values()), per_day)
+        sent = [r[0] for r in self.con.execute("select sent_at from outbox where status='sent' and est_tokens>0 order by sent_at")]
+        self.assertLessEqual(len(sent), 2)                      # 5 events -> at most 2 runs, never a burst of 5
+        t = [dt.datetime.strptime(x, "%Y-%m-%dT%H:%M:%SZ") for x in sent]
+        self.assertTrue(all((b - a).total_seconds() >= 900 for a, b in zip(t, t[1:])))
+        self.assertEqual(self.con.execute("select count(*) from outbox where status in ('pending','retry')").fetchone()[0], 0)
 
     def test_budget_counts_fire_day_not_queue_day(self):
         self.con.execute("insert into outbox(event_id,payload,status,created,sent_at,est_tokens) values(1,'{}','sent','2026-12-15T22:00:00Z','2026-12-16T06:00:00Z',1000000)")
         self.con.execute("insert into outbox(event_id,payload,status,created,sent_at,est_tokens) values(2,'{}','sent','2026-12-15T22:00:00Z','2026-12-16T03:00:00Z',1000000)")
         self.con.execute("insert into outbox(event_id,payload,status,created,sent_at,est_tokens) values(3,'{}','sent','2026-12-15T22:00:00Z','2026-12-16T00:30:00Z',1000000)")
+        self.cfg["budget"]["max_fires_per_day"] = 3
         m = M.Monitor(self.con, self.cfg, SRC, clock=lambda: self.clock[0], log=lambda *_: None)
         self.assertIn(m.budget_ok(dt.datetime(2026, 12, 16, 12, 0, tzinfo=UTC)), ("limit", "cost"))   # 3 sent today
         self.assertEqual(m.budget_ok(dt.datetime(2026, 12, 17, 12, 0, tzinfo=UTC)), "ok")
@@ -76,9 +76,11 @@ class Gate(unittest.TestCase):
         t = self.clock[0]
         self.f.bodies[SRC[0]["url"]] = rss(OLD + [("Introducing GPT-6.4 for all ChatGPT users", "https://openai.com/index/a/", t, ""),
                                                   ("YouTube introduces AI dubbing for all creators", "https://openai.com/index/b/", t, "")])
-        m, s = self.step(0); self.assertEqual(s["ai_calls"], 1)
-        m, s = self.step(30); self.assertEqual(s["ai_calls"], 0)      # 30 min later: gap not over
-        m, s = self.step(150); self.assertEqual(s["ai_calls"], 1)     # 3 h after the first run
+        m, s = self.step(0); self.assertEqual(s["ai_calls"], 1)       # two events, ONE run (batch)
+        self.assertIn('"batch"', self.fire.calls[0] if isinstance(self.fire.calls[0], str) else json.dumps(self.fire.calls[0]))
+        self.f.bodies[SRC[0]["url"]] = rss(OLD + [("Anthropic releases Claude 6 with computer use", "https://openai.com/index/c/", t, "")])
+        m, s = self.step(10); self.assertEqual(s["ai_calls"], 0)      # 10 min later: BREAKING_AI gap (15 min) not over
+        m, s = self.step(20); self.assertEqual(s["ai_calls"], 1)      # 30 min after the first run
 
     def test_political_event_goes_to_review_without_ai(self):
         payload = {"event_id": 9, "kind": "review", "score": 80, "reasons": [], "title": "Qeveria miraton vendimin",
@@ -129,23 +131,27 @@ class Gate(unittest.TestCase):
             else:
                 os.remove(path)
 
-    def test_token_share_cap_stops_new_runs_and_notifies(self):
-        # measured usage of runs already fired this week leaves no room for another run: no AI, a notice, monitoring goes on
-        for i, sid in enumerate(("session_a", "session_b")):
+    def test_old_runs_never_block_new_activations(self):
+        # the 18.12 incident: 20 historic runs / 39M tokens were counted against new weekly/monthly caps and blocked the newsroom for good
+        self.cfg["budget"]["count_from"] = "2026-12-16T08:00:00Z"
+        for i in range(20):
             self.con.execute("insert into outbox(event_id,payload,status,created,sent_at,session_url,est_tokens) values(?,?,?,?,?,?,?)",
-                             (100 + i, "{}", "sent", "2026-12-14T09:00:00Z", "2026-12-14T09:00:00Z", "https://claude.ai/code/" + sid, 1000000))
+                             (100 + i, "{}", "sent", "2026-12-15T09:00:00Z", "2026-12-15T09:00:00Z", f"https://claude.ai/code/s{i}", 1000000))
+        self.assertEqual(self.con.execute("select count(*) from outbox").fetchone()[0], 20)   # history kept for analysis
         t = self.clock[0]
         self.f.bodies[SRC[0]["url"]] = rss(OLD + [("Introducing GPT-6.4 for all ChatGPT users", "https://openai.com/index/a/", t, "")])
-        self.clock[0] += dt.timedelta(minutes=30)
-        m = M.Monitor(self.con, self.cfg, SRC, fetch=self.f.fetch, fire=self.fire, clock=lambda: self.clock[0], log=lambda *_: None,
-                      usage={"session_a": 6_000_000, "session_b": 6_500_000})  # 12.5M this week, week cap 12M
-        s = m.run()
-        self.assertEqual(s["ai_calls"], 0); self.assertEqual(self.fire.calls, [])
-        self.assertEqual(s["new_items"], 1)          # monitoring still ran
-        self.assertTrue(any("subscription" in a for a in m.attention))
+        m, s = self.step(30)
+        self.assertEqual(s["ai_calls"], 1)
+        self.assertNotIn("week", json.dumps(self.cfg["budget"]).replace("weekly", ""))
+
+    def test_no_weekly_monthly_or_token_hard_caps_exist(self):
+        keys = " ".join(self.cfg["budget"])
+        for bad in ("per_week", "per_month", "max_tokens"):
+            self.assertNotIn(bad, keys)
 
     def test_unmeasured_runs_count_at_the_estimate(self):
         m = M.Monitor(self.con, self.cfg, SRC, log=lambda *_: None, usage={})
+        self.cfg["budget"]["count_from"] = ""
         self.con.execute("insert into outbox(event_id,payload,status,created,sent_at,session_url,est_tokens) values(1,'{}','sent','x','2026-12-16T05:00:00Z','https://claude.ai/code/s1',?)",
                          (self.cfg["budget"]["est_tokens_per_run"],))
         n, tok = m.used("2026-12-16T00:00:00Z")
