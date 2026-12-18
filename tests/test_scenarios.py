@@ -87,6 +87,7 @@ class Scenarios(unittest.TestCase):
         self.f.bodies[SRC[2]["url"]] = rss([("ChatGPT Skydive: OpenAI lets ChatGPT operate your Mac", "https://telegrafi.com/skydive", t, "")])
         m, s = self.step()
         self.assertEqual(len(self.fire.calls), 1)
+        self.clock[0] += dt.timedelta(minutes=180)  # past the minimum gap between runs
         # a material update (EU availability) may refire once
         self.f.bodies[SRC[1]["url"]] += b""
         self.f.bodies[SRC[0]["url"]] = rss(OLD + [("Introducing Skydive: ChatGPT can now operate your Mac", "https://openai.com/index/meet-skydive/", t, ""),
@@ -135,7 +136,7 @@ class Scenarios(unittest.TestCase):
         self.cfg["budget"]["max_fires_per_day"] = 1
         t = self.clock[0]
         self.f.bodies[SRC[0]["url"]] = rss(OLD + [("Introducing GPT-6.4 for all ChatGPT users", "https://openai.com/index/gpt-6-4/", t, ""),
-                                                  ("Sora 3 launches in the ChatGPT app", "https://openai.com/index/sora-3/", t, "")])
+                                                  ("Instagram launches a new Reels editor for creators", "https://openai.com/index/reels-editor/", t, "")])
         m, s = self.step()
         self.assertEqual(len(self.fire.calls), 1); self.assertTrue(m.attention)
 

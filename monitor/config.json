@@ -7,8 +7,16 @@
   },
   "window_hours": 72,
   "budget": {
-    "max_fires_per_day": 4,
-    "max_fires_per_month": 60
+    "max_fires_per_day": 3,
+    "max_fires_per_month": 60,
+    "max_fires_per_run": 1,
+    "min_gap_minutes": 180,
+    "est_tokens_per_run": 1000000,
+    "max_tokens_per_day": 3000000,
+    "max_tokens_per_month": 60000000,
+    "est_usd_per_run": 0.7,
+    "max_usd_per_day": 2.5,
+    "max_usd_per_month": 40
   },
   "cluster_similarity": 0.5,
   "tiers": {
@@ -103,7 +111,24 @@
     "futboll",
     "showbiz",
     "opinion",
-    "op-ed"
+    "op-ed",
+    "puthje",
+    "ledhatim",
+    "dashuri",
+    "girlfriend",
+    "boyfriend",
+    "goes instagram official",
+    "celebrity",
+    "kronik",
+    "mafi",
+    "arrestim",
+    "arrestohet",
+    "vritet",
+    "vrasje",
+    "aksident",
+    "policia",
+    "bigbrother",
+    "big brother"
   ],
   "noise_penalty": 30,
   "risk_terms": [
@@ -230,5 +255,16 @@
     "parti politike",
     "edi rama"
   ],
-  "political_penalty": 25
+  "political_penalty": 25,
+  "gate": {
+    "timezone": "Europe/Belgrade",
+    "quiet_start_hour": 23,
+    "quiet_end_hour": 7,
+    "max_queue_age_hours": 12,
+    "review_without_ai": true,
+    "fired_similarity": 0.5,
+    "fired_lookback_days": 7,
+    "product_min_entity_weight": 14,
+    "recent_topics_in_payload": 8
+  }
 }

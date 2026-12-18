@@ -17,3 +17,22 @@ Kosova është vendi primar. Një ngjarje që përmend Kosovën merr +18 pikë, 
 ## Pavarësia editoriale (16.12.2026)
 
 Ngjarjet politike ose institucionale (qeveria, ministrat, partitë, zgjedhjet, komunikatat) marrin −25 pikë, kështu që zakonisht mbeten nën 75 dhe nuk e aktivizojnë Claude. Kur një ngjarje e tillë kalon megjithatë, dërgohet me llojin "review" dhe shënimin REQUIRES_MANUAL_REVIEW: detyra nuk e planifikon në Buffer pa aprovimin e Diamantit.
+
+## Porta e tokenëve (18.12.2026)
+
+Para 18.12 çdo ngjarje mbi 75 pikë ndizte një run të plotë të Claude (Opus, rreth 2M tokenë dhe $1.27 për run, 85% e run-eve përfundonin pa publikim). Tani monitori vendos vetë, pa AI, para se ta zgjojë Claude:
+
+- **Buxheti numërohet sipas orës kur ndizet Claude**, jo sipas orës kur ngjarja hyri në radhë. Gabimi i vjetër lejonte që radha e një dite të shpërthente pas mesnatës (9 run-e brenda një minute më 17.12 në 01:24 UTC).
+- **Një run për cikël** dhe **së paku 180 minuta** mes run-eve; **3 run-e në ditë**, 60 në muaj; buxhet tokenësh 3M në ditë dhe 60M në muaj me vlerësim 1M për run (`monitor/config.json` → `budget`).
+- **Kufiri financiar**: $2.50 në ditë dhe $40 në muaj (`max_usd_per_day`, `max_usd_per_month`). Run-et me kosto të matur (`data/usage.json`) numërohen me koston reale, të tjerat me vlerësimin `est_usd_per_run`. Kur kufiri arrihet, monitori nuk ndez më Claude dhe run-i i GitHub dështon që të vijë email-i.
+- **Orët e natës** 23:00–07:00 (Europe/Belgrade): ngjarjet presin mëngjesin, sepse natën nuk publikohet gjithsesi. Ngjarjet RISK nuk presin.
+- **Skadimi**: një ngjarje që ka pritur mbi 12 orë nuk ndez më Claude.
+- **Politike/institucionale** (`kind: review`): nuk ndezin Claude; shkojnë te `data/review.json` për vendimin e Diamantit, dhe GitHub dërgon email një herë në ditë.
+- **Dyfishimet** krahasohen edhe me ngjarjet që e kanë zgjuar Claude më parë (jo vetëm me të publikuarat), me ngjashmëri titujsh dhe me emrin e produktit (p.sh. "gemini titanium", "gemini live").
+- **Zhurma**: showbiz dhe kronikë (puthje, mafia, arrestim, girlfriend…) marrin −30.
+- **Timeout** gjatë thirrjes së detyrës nuk riprovohet (mund të ketë nisur një run), që të mos krijohen dy sesione për një ngjarje.
+- Mesazhi për Claude mban 8 temat e fundit të trajtuara, që run-i të mos e lexojë gjithë log.json për kontrollin e dyfishimit.
+
+Prompt-i i detyrës është te `routine/prompt.md` (rruga "skip" me ≤6 thirrje; memoria dhe Buffer lexohen vetëm kur krijohet postim). Versioni i mëparshëm për rikthim: `routine/prompt-v1-15.12.md`.
+
+Matjet: `python3 tools/record_usage.py report`. Pas 5 run-eve me kosto të matur, `python3 tools/record_usage.py calibrate after` i vendos vlerësimet `est_usd_per_run` dhe `est_tokens_per_run` nga kostot reale (tokenët input, output, cache read, cache write dhe kosto për çdo run, nga `data/usage.json`). Simulimi i historikut real përmes portës, pa AI: `python3 tools/replay_gate.py`.
