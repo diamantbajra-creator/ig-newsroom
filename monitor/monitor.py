@@ -231,8 +231,9 @@ def is_risk(text, cfg):
 
 # ---------- core ----------
 class Monitor:
-    def __init__(self, con, cfg, sources, fetch=http_get, fire=None, clock=now, log=print):
+    def __init__(self, con, cfg, sources, fetch=http_get, fire=None, clock=now, log=print, usage=None):
         self.con, self.cfg, self.sources, self.fetch, self.clock, self.log = con, cfg, sources, fetch, clock, log
+        self.usage = usage if usage is not None else {}  # session id -> measured cost in USD
         self.fire = fire or fire_routine
         self.stats = {"checked": 0, "not_modified": 0, "new_items": 0, "ignored": 0, "held": 0, "duplicates": 0,
                       "review": 0, "expired": 0, "deferred": 0, "fired": 0, "ai_calls": 0, "est_tokens": 0, "errors": 0}
@@ -336,9 +337,23 @@ class Monitor:
                 return f"same-product:{sorted(same)[0]}:{fid}"
         return None
 
+    def spent_usd(self, prefix):
+        """Cost of runs fired in a day/month: the measured cost of the session when known, otherwise the estimate."""
+        est = self.cfg["budget"]["est_usd_per_run"]
+        total = 0.0
+        for (url,) in self.con.execute("select session_url from outbox where status in ('sent','uncertain') and substr(sent_at,1,?)=?",
+                                       (len(prefix), prefix)):
+            sid = (url or "").rsplit("/", 1)[-1]
+            total += self.usage.get(sid, est)
+        return total
+
     def budget_ok(self, t_now):
-        """Activations and estimated tokens are counted on the day they were SENT (fire time), never the queue day."""
+        """Activations, tokens and dollars are counted on the day they were SENT (fire time), never the queue day."""
         day, month = t_now.strftime("%Y-%m-%d"), t_now.strftime("%Y-%m")
+        b = self.cfg["budget"]
+        if self.spent_usd(day) + b["est_usd_per_run"] > b["max_usd_per_day"] or \
+           self.spent_usd(month) + b["est_usd_per_run"] > b["max_usd_per_month"]:
+            return "cost"
         q = "select count(*), coalesce(sum(est_tokens),0) from outbox where status in ('sent','uncertain') and substr(sent_at,1,{})=?"
         d, dtok = self.con.execute(q.format(10), (day,)).fetchone()
         m, mtok = self.con.execute(q.format(7), (month,)).fetchone()
@@ -418,6 +433,10 @@ class Monitor:
             if decision == "defer":
                 self.stats["deferred"] += 1; continue
             budget = self.budget_ok(t_now)
+            if budget == "cost":
+                b = self.cfg["budget"]
+                self.notice_once("cost", t_now, f"Cost cap reached (${self.spent_usd(t_now.strftime('%Y-%m')):.2f} this month of ${b['max_usd_per_month']}, "
+                                 f"${self.spent_usd(t_now.strftime('%Y-%m-%d')):.2f} today of ${b['max_usd_per_day']}); no new Claude runs until the cap allows one."); return
             if budget == "limit":
                 self.notice_once("budget", t_now, "Daily or monthly activation/token budget reached; events wait in outbox."); return
             if budget == "gap" or sent_now >= self.cfg["budget"]["max_fires_per_run"]:
@@ -536,6 +555,14 @@ def sync_published(con):
             con.execute("insert or ignore into published values(?,?,?,?)", (p.get("id") or p["title"], p["title"], p.get("url"), p.get("date")))
 
 
+def load_usage():
+    """Measured cost per session from data/usage.json (filled by tools/record_usage.py from the sessions' own usage)."""
+    path = os.path.join(ROOT, "data", "usage.json")
+    if not os.path.exists(path):
+        return {}
+    return {r["session"]: r["cost_usd"] for r in json.load(open(path, encoding="utf-8"))["runs"] if r.get("cost_usd") is not None}
+
+
 def write_review(con):
     """Events that need Diamant's decision, as a small file instead of an AI run."""
     rows = [json.loads(p) for (p,) in con.execute("select payload from outbox where status='review' order by id desc limit 30")]
@@ -551,7 +578,7 @@ def main():
     cfg, sources = load("config.json"), load("sources.json")
     con = db_open(os.path.join(ROOT, "data", "state.db"))
     sync_published(con)
-    m = Monitor(con, cfg, sources)
+    m = Monitor(con, cfg, sources, usage=load_usage())
     stats = m.run()
     write_review(con)
     con.commit()

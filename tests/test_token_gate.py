@@ -69,7 +69,7 @@ class Gate(unittest.TestCase):
         self.con.execute("insert into outbox(event_id,payload,status,created,sent_at,est_tokens) values(2,'{}','sent','2026-12-15T22:00:00Z','2026-12-16T03:00:00Z',1000000)")
         self.con.execute("insert into outbox(event_id,payload,status,created,sent_at,est_tokens) values(3,'{}','sent','2026-12-15T22:00:00Z','2026-12-16T00:30:00Z',1000000)")
         m = M.Monitor(self.con, self.cfg, SRC, clock=lambda: self.clock[0], log=lambda *_: None)
-        self.assertEqual(m.budget_ok(dt.datetime(2026, 12, 16, 12, 0, tzinfo=UTC)), "limit")   # 3 sent today
+        self.assertIn(m.budget_ok(dt.datetime(2026, 12, 16, 12, 0, tzinfo=UTC)), ("limit", "cost"))   # 3 sent today
         self.assertEqual(m.budget_ok(dt.datetime(2026, 12, 17, 12, 0, tzinfo=UTC)), "ok")
 
     def test_one_run_per_cycle_and_minimum_gap(self):
@@ -128,6 +128,25 @@ class Gate(unittest.TestCase):
                 open(path, "w", encoding="utf-8").write(old)
             else:
                 os.remove(path)
+
+    def test_cost_cap_stops_new_runs_and_notifies(self):
+        # two runs already this month cost $39.50 in measured usage: the $40 monthly cap leaves no room for a $0.70 run
+        for i, sid in enumerate(("session_a", "session_b")):
+            self.con.execute("insert into outbox(event_id,payload,status,created,sent_at,session_url) values(?,?,?,?,?,?)",
+                             (100 + i, "{}", "sent", "2026-12-02T09:00:00Z", "2026-12-02T09:00:00Z", "https://claude.ai/code/" + sid))
+        t = self.clock[0]
+        self.f.bodies[SRC[0]["url"]] = rss(OLD + [("Introducing GPT-6.4 for all ChatGPT users", "https://openai.com/index/a/", t, "")])
+        self.clock[0] += dt.timedelta(minutes=30)
+        m = M.Monitor(self.con, self.cfg, SRC, fetch=self.f.fetch, fire=self.fire, clock=lambda: self.clock[0], log=lambda *_: None,
+                      usage={"session_a": 20.0, "session_b": 19.5})
+        s = m.run()
+        self.assertEqual(s["ai_calls"], 0); self.assertEqual(self.fire.calls, [])
+        self.assertTrue(any("Cost cap" in a for a in m.attention))
+
+    def test_unmeasured_runs_count_at_the_estimate(self):
+        m = M.Monitor(self.con, self.cfg, SRC, log=lambda *_: None, usage={})
+        self.con.execute("insert into outbox(event_id,payload,status,created,sent_at,session_url) values(1,'{}','sent','x','2026-12-16T05:00:00Z','https://claude.ai/code/s1')")
+        self.assertAlmostEqual(m.spent_usd("2026-12-16"), self.cfg["budget"]["est_usd_per_run"])
 
 
 if __name__ == "__main__":

@@ -24,6 +24,7 @@ Para 18.12 çdo ngjarje mbi 75 pikë ndizte një run të plotë të Claude (Opus
 
 - **Buxheti numërohet sipas orës kur ndizet Claude**, jo sipas orës kur ngjarja hyri në radhë. Gabimi i vjetër lejonte që radha e një dite të shpërthente pas mesnatës (9 run-e brenda një minute më 17.12 në 01:24 UTC).
 - **Një run për cikël** dhe **së paku 180 minuta** mes run-eve; **3 run-e në ditë**, 60 në muaj; buxhet tokenësh 3M në ditë dhe 60M në muaj me vlerësim 1M për run (`monitor/config.json` → `budget`).
+- **Kufiri financiar**: $2.50 në ditë dhe $40 në muaj (`max_usd_per_day`, `max_usd_per_month`). Run-et me kosto të matur (`data/usage.json`) numërohen me koston reale, të tjerat me vlerësimin `est_usd_per_run`. Kur kufiri arrihet, monitori nuk ndez më Claude dhe run-i i GitHub dështon që të vijë email-i.
 - **Orët e natës** 23:00–07:00 (Europe/Belgrade): ngjarjet presin mëngjesin, sepse natën nuk publikohet gjithsesi. Ngjarjet RISK nuk presin.
 - **Skadimi**: një ngjarje që ka pritur mbi 12 orë nuk ndez më Claude.
 - **Politike/institucionale** (`kind: review`): nuk ndezin Claude; shkojnë te `data/review.json` për vendimin e Diamantit, dhe GitHub dërgon email një herë në ditë.
@@ -34,4 +35,4 @@ Para 18.12 çdo ngjarje mbi 75 pikë ndizte një run të plotë të Claude (Opus
 
 Prompt-i i detyrës është te `routine/prompt.md` (rruga "skip" me ≤6 thirrje; memoria dhe Buffer lexohen vetëm kur krijohet postim). Versioni i mëparshëm për rikthim: `routine/prompt-v1-15.12.md`.
 
-Matjet: `python3 tools/usage_report.py` (tokenët input, output, cache read, cache write dhe kosto për çdo run, nga `data/usage.json`). Simulimi i historikut real përmes portës, pa AI: `python3 tools/replay_gate.py`.
+Matjet: `python3 tools/record_usage.py report`. Pas 5 run-eve me kosto të matur, `python3 tools/record_usage.py calibrate after` i vendos vlerësimet `est_usd_per_run` dhe `est_tokens_per_run` nga kostot reale (tokenët input, output, cache read, cache write dhe kosto për çdo run, nga `data/usage.json`). Simulimi i historikut real përmes portës, pa AI: `python3 tools/replay_gate.py`.
