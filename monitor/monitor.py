@@ -5,9 +5,9 @@ Polls RSS/Atom feeds and link listings with conditional HTTP requests,
 dedupes and clusters items, scores them 0-100 with fixed rules, and fires
 the Claude routine only for events that cross the threshold.
 
-Exit codes: 0 ok, 2 attention needed (budget reached, paused, auth error).
-GitHub Actions emails the repo owner when a run fails, which is the
-notification channel for budget and pause events.
+Exit codes: 0 ok (including budget deferral), 2 attention needed (paused,
+auth error, exhausted retry). GitHub Actions emails the owner on failure.
+Budget deferrals are logged and retained in the outbox without failing a run.
 """
 import datetime as dt, hashlib, html, json, os, re, sqlite3, sys, time
 import urllib.error, urllib.parse, urllib.request
@@ -44,7 +44,7 @@ create table if not exists events(id integer primary key autoincrement, title te
   last_seen text, score integer default 0, status text default 'new', domains text default '[]',
   primary_url text, fired_at text, fire_count integer default 0, reasons text);
 create table if not exists outbox(id integer primary key autoincrement, event_id integer, payload text,
-  status text default 'pending', attempts integer default 0, created text, last_error text, session_url text);
+  status text default 'pending', attempts integer default 0, created text, last_error text, session_url text, sent_at text);
 create table if not exists published(key text primary key, title text, url text, date text);
 create table if not exists notices(day text, kind text, primary key(day, kind));
 """
@@ -53,6 +53,9 @@ create table if not exists notices(day text, kind text, primary key(day, kind));
 def db_open(path):
     con = sqlite3.connect(path)
     con.executescript(SCHEMA)
+    # Additive migration: preserve existing outbox rows and historical usage.
+    if "sent_at" not in {r[1] for r in con.execute("pragma table_info(outbox)")}:
+        con.execute("alter table outbox add column sent_at text")
     return con
 
 
@@ -221,7 +224,7 @@ class Monitor:
         self.con, self.cfg, self.sources, self.fetch, self.clock, self.log = con, cfg, sources, fetch, clock, log
         self.fire = fire or fire_routine
         self.stats = {"checked": 0, "not_modified": 0, "new_items": 0, "ignored": 0, "held": 0, "fired": 0,
-                      "ai_calls": 0, "errors": 0}
+                      "ai_calls": 0, "errors": 0, "budget_waiting": 0, "budget_reason": None}
         self.attention = []
 
     def published_match(self, toks):
@@ -293,18 +296,32 @@ class Monitor:
                              (sc, json.dumps(reasons), eid)); self.stats["held"] += 1; return
         self.queue(eid, sc, reasons, risk, it)
 
-    def budget_ok(self, t_now):
+    def budget_reason(self, t_now):
         day, month = t_now.strftime("%Y-%m-%d"), t_now.strftime("%Y-%m")
-        d = self.con.execute("select count(*) from outbox where status='sent' and substr(created,1,10)=?", (day,)).fetchone()[0]
-        m = self.con.execute("select count(*) from outbox where status='sent' and substr(created,1,7)=?", (month,)).fetchone()[0]
+        # Legacy sent rows lack delivery timestamps; retain their previous accounting.
+        ts = "coalesce(sent_at, created)"
+        d = self.con.execute(f"select count(*) from outbox where status='sent' and substr({ts},1,10)=?", (day,)).fetchone()[0]
+        m = self.con.execute(f"select count(*) from outbox where status='sent' and substr({ts},1,7)=?", (month,)).fetchone()[0]
         b = self.cfg["budget"]
-        return d < b["max_fires_per_day"] and m < b["max_fires_per_month"]
+        limits = []
+        if d >= b["max_fires_per_day"]:
+            limits.append("daily")
+        if m >= b["max_fires_per_month"]:
+            limits.append("monthly")
+        return "+".join(limits)
 
-    def notice_once(self, kind, t_now, msg):
+    def budget_ok(self, t_now):
+        return not self.budget_reason(t_now)
+
+    def notice_once(self, kind, t_now, msg, *, actionable=True):
         day = t_now.strftime("%Y-%m-%d")
-        if self.con.execute("insert or ignore into notices values(?,?)", (day, kind)).rowcount:
-            self.attention.append(msg)
-        self.log("NOTICE " + msg)
+        first = self.con.execute("insert or ignore into notices values(?,?)", (day, kind)).rowcount
+        if actionable:
+            if first:
+                self.attention.append(msg)
+            self.log("NOTICE " + msg)
+        elif first:
+            self.log("WARNING: " + msg)
 
     def queue(self, eid, sc, reasons, risk, it):
         title, purl, doms, first = self.con.execute("select title,primary_url,domains,first_seen from events where id=?", (eid,)).fetchone()
@@ -322,14 +339,22 @@ class Monitor:
         rows = self.con.execute("select id,payload,attempts from outbox where status in ('pending','retry') order by id").fetchall()
         if rows and paused:
             self.notice_once("paused", t_now, f"Paused: {len(rows)} event(s) waiting, nothing sent."); return
-        for oid, payload, att in rows:
-            if not self.budget_ok(t_now):
-                self.notice_once("budget", t_now, "Daily or monthly fire budget reached; events are waiting in outbox."); return
+        for index, (oid, payload, att) in enumerate(rows):
+            send_time = self.clock()
+            reason = self.budget_reason(send_time)
+            if reason:
+                waiting = len(rows) - index
+                self.stats["budget_waiting"] = waiting
+                self.stats["budget_reason"] = reason
+                self.notice_once("budget", send_time,
+                                 f"{reason} fire budget reached; {waiting} event(s) waiting in outbox.",
+                                 actionable=False)
+                return
             ok, info = self.fire(payload)
             self.stats["ai_calls"] += 1 if ok else 0
             if ok:
                 self.stats["fired"] += 1
-                self.con.execute("update outbox set status='sent', attempts=?, session_url=? where id=?", (att + 1, info, oid))
+                self.con.execute("update outbox set status='sent', attempts=?, session_url=?, sent_at=? where id=?", (att + 1, info, iso(send_time), oid))
             elif info == "auth":
                 self.con.execute("update outbox set status='retry', attempts=?, last_error=? where id=?", (att + 1, info, oid))
                 self.notice_once("auth", t_now, "Routine token rejected (401/403). Regenerate it and update the secret."); return
@@ -359,6 +384,7 @@ class Monitor:
                 self.stats["not_modified"] += 1; continue
             if status != 200:
                 self.stats["errors"] += 1
+                self.log(f"source error {src['id']}: HTTP status {status}")
                 self.con.execute("update sources set fail_count=fail_count+1 where id=?", (src["id"],)); continue
             h = hashlib.sha256(body).hexdigest()
             self.con.execute("update sources set etag=?, last_modified=?, body_hash=?, fail_count=0 where id=?", (n_etag, n_lm, h, src["id"]))
@@ -428,8 +454,9 @@ def main():
     print(json.dumps(stats))
     if m.attention:
         print("ATTENTION: " + " | ".join(m.attention))
-        sys.exit(2)
+        return 2
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

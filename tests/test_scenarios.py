@@ -137,7 +137,9 @@ class Scenarios(unittest.TestCase):
         self.f.bodies[SRC[0]["url"]] = rss(OLD + [("Introducing GPT-6.4 for all ChatGPT users", "https://openai.com/index/gpt-6-4/", t, ""),
                                                   ("Sora 3 launches in the ChatGPT app", "https://openai.com/index/sora-3/", t, "")])
         m, s = self.step()
-        self.assertEqual(len(self.fire.calls), 1); self.assertTrue(m.attention)
+        self.assertEqual(len(self.fire.calls), 1); self.assertFalse(m.attention)
+        self.assertEqual(s["budget_waiting"], 1)
+        self.assertEqual(s["budget_reason"], "daily")
 
 
     def test_kosovo_first_scoring(self):

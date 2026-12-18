@@ -5,7 +5,7 @@ Monitor pa AI për redaksinë e @diamantbajra.
 - `monitor/monitor.py`: Python vetëm me stdlib + SQLite (`data/state.db`). Lexon RSS/Atom dhe faqe me lista lidhjesh me `If-None-Match` / `If-Modified-Since`, hash të përmbajtjes, URL kanonike, fingerprint titujsh dhe ngjashmëri titujsh (Jaccard) për t'i bashkuar raportimet e njëjta në një ngjarje.
 - Pikët 0–100 (`monitor/config.json`): besueshmëria e burimit, produkti/platforma, fjalët e veprimit (lansim, disponueshmëri), relevanca lokale, aktualiteti, numri i burimeve të pavarura, zhurma (podcast, oferta, sport). 0–49 injorohet, 50–74 pritet, 75+ ndez Claude.
 - Claude ndizet vetëm përmes `ROUTINE_FIRE_URL` + `ROUTINE_FIRE_TOKEN` (sekrete të repo-s), me një tekst kompakt: titulli, burimi, data, ekstrakti, arsyet, burimet mbështetëse.
-- Buxheti: `max_fires_per_day` dhe `max_fires_per_month`. Kur arrihet, ngjarjet presin dhe run-i dështon që GitHub të të dërgojë email.
+- Buxheti: `max_fires_per_day` dhe `max_fires_per_month`. Kur arrihet, ngjarjet presin në outbox; run-i përfundon me sukses dhe raporton `budget_waiting` / `budget_reason`. Paralajmërimi në log deduplikohet për ditë UTC. Aktivizimet e reja numërohen sipas datës së dërgimit (UTC), jo krijimit; për rreshtat e vjetër pa këtë datë përdoret data e krijimit. Gabimet e autentikimit, retry-t e shteruar dhe pauza ruajnë njoftimin ekzistues.
 - Pauzë: krijo skedarin `PAUSED` në rrënjë ose vendos `"paused": true`. Asgjë nuk dërgohet derisa ta heqësh.
 - `data/published.json`: temat e publikuara (i shkruan detyra e Claude), që të mos ndizet përsëri për të njëjtën temë.
 - Testet: `python3 -m unittest discover -s tests -v`.
