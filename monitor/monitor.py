@@ -9,8 +9,9 @@ Exit codes: 0 ok, 2 attention needed (budget reached, paused, auth error).
 GitHub Actions emails the repo owner when a run fails, which is the
 notification channel for budget and pause events.
 """
-import datetime as dt, hashlib, html, json, os, re, sqlite3, sys, time
+import datetime as dt, hashlib, html, json, os, re, socket, sqlite3, sys, time
 import urllib.error, urllib.parse, urllib.request
+from zoneinfo import ZoneInfo
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 
@@ -44,7 +45,8 @@ create table if not exists events(id integer primary key autoincrement, title te
   last_seen text, score integer default 0, status text default 'new', domains text default '[]',
   primary_url text, fired_at text, fire_count integer default 0, reasons text);
 create table if not exists outbox(id integer primary key autoincrement, event_id integer, payload text,
-  status text default 'pending', attempts integer default 0, created text, last_error text, session_url text);
+  status text default 'pending', attempts integer default 0, created text, last_error text, session_url text,
+  sent_at text, est_tokens integer default 0);
 create table if not exists published(key text primary key, title text, url text, date text);
 create table if not exists notices(day text, kind text, primary key(day, kind));
 """
@@ -53,7 +55,19 @@ create table if not exists notices(day text, kind text, primary key(day, kind));
 def db_open(path):
     con = sqlite3.connect(path)
     con.executescript(SCHEMA)
+    migrate(con)
     return con
+
+
+def migrate(con):
+    """Add the columns of the token gate to databases created before it."""
+    cols = {r[1] for r in con.execute("pragma table_info(outbox)")}
+    if "sent_at" not in cols:
+        con.execute("alter table outbox add column sent_at text")
+        # before this column existed the send time was not stored; the queue time is the best estimate
+        con.execute("update outbox set sent_at=created where status='sent'")
+    if "est_tokens" not in cols:
+        con.execute("alter table outbox add column est_tokens integer default 0")
 
 
 # ---------- normalisation ----------
@@ -220,8 +234,8 @@ class Monitor:
     def __init__(self, con, cfg, sources, fetch=http_get, fire=None, clock=now, log=print):
         self.con, self.cfg, self.sources, self.fetch, self.clock, self.log = con, cfg, sources, fetch, clock, log
         self.fire = fire or fire_routine
-        self.stats = {"checked": 0, "not_modified": 0, "new_items": 0, "ignored": 0, "held": 0, "fired": 0,
-                      "ai_calls": 0, "errors": 0}
+        self.stats = {"checked": 0, "not_modified": 0, "new_items": 0, "ignored": 0, "held": 0, "duplicates": 0,
+                      "review": 0, "expired": 0, "deferred": 0, "fired": 0, "ai_calls": 0, "est_tokens": 0, "errors": 0}
         self.attention = []
 
     def published_match(self, toks):
@@ -285,6 +299,11 @@ class Monitor:
             reasons.append("material-update")
         if risk:
             sc = max(sc, th["fire_at"]); reasons.append("risk")
+        elif sc >= th["fire_at"] and "material-update" not in reasons:
+            dup = self.recently_fired(eid, title, t_now)
+            if dup:
+                self.con.execute("update events set status='duplicate', score=max(score,?), reasons=? where id=? and status!='fired'",
+                                 (sc, json.dumps(reasons + [dup]), eid)); self.stats["duplicates"] += 1; return
         if sc < th["ignore_below"]:
             self.con.execute("update events set status=?, score=max(score,?), reasons=? where id=? and status!='fired'",
                              ("ignored", sc, json.dumps(reasons), eid)); self.stats["ignored"] += 1; return
@@ -293,12 +312,62 @@ class Monitor:
                              (sc, json.dumps(reasons), eid)); self.stats["held"] += 1; return
         self.queue(eid, sc, reasons, risk, it)
 
+    def product_keys(self, text):
+        """Named products in a title: a known entity plus the word after it ("gemini titanium", "gemini live")."""
+        words = [w for w in re.findall(r"[\wëçÇË.-]+", text.lower()) if w not in STOP]
+        min_w = self.cfg["gate"]["product_min_entity_weight"]
+        keys = set()
+        for i, w in enumerate(words[:-1]):
+            for k, weight in self.cfg["entities"].items():
+                if weight >= min_w and w == k.strip():
+                    keys.add(f"{w} {words[i + 1]}")
+        return keys
+
+    def recently_fired(self, eid, title, t_now):
+        """Deterministic duplicate check against events that already woke Claude (not only published ones)."""
+        g = self.cfg["gate"]
+        toks, keys = tokens(title), self.product_keys(title)
+        since = iso(t_now - dt.timedelta(days=g["fired_lookback_days"]))
+        for fid, ftitle in self.con.execute("select id,title from events where status='fired' and id!=? and fired_at>=?", (eid, since)):
+            if jaccard(toks, tokens(ftitle)) >= g["fired_similarity"]:
+                return f"dup-of:{fid}"
+            same = keys & self.product_keys(ftitle)
+            if same:
+                return f"same-product:{sorted(same)[0]}:{fid}"
+        return None
+
     def budget_ok(self, t_now):
+        """Activations and estimated tokens are counted on the day they were SENT (fire time), never the queue day."""
         day, month = t_now.strftime("%Y-%m-%d"), t_now.strftime("%Y-%m")
-        d = self.con.execute("select count(*) from outbox where status='sent' and substr(created,1,10)=?", (day,)).fetchone()[0]
-        m = self.con.execute("select count(*) from outbox where status='sent' and substr(created,1,7)=?", (month,)).fetchone()[0]
+        q = "select count(*), coalesce(sum(est_tokens),0) from outbox where status in ('sent','uncertain') and substr(sent_at,1,{})=?"
+        d, dtok = self.con.execute(q.format(10), (day,)).fetchone()
+        m, mtok = self.con.execute(q.format(7), (month,)).fetchone()
         b = self.cfg["budget"]
-        return d < b["max_fires_per_day"] and m < b["max_fires_per_month"]
+        est = b["est_tokens_per_run"]
+        if d >= b["max_fires_per_day"] or m >= b["max_fires_per_month"]:
+            return "limit"
+        if dtok + est > b["max_tokens_per_day"] or mtok + est > b["max_tokens_per_month"]:
+            return "limit"
+        last = self.con.execute("select max(sent_at) from outbox where status in ('sent','uncertain')").fetchone()[0]
+        if last and (t_now - dt.datetime.strptime(last, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)).total_seconds() < b["min_gap_minutes"] * 60:
+            return "gap"
+        return "ok"
+
+    def route(self, kind, created, t_now):
+        """Event Router for the newsroom: decides without AI whether an event may wake Claude now."""
+        g = self.cfg["gate"]
+        if kind == "risk":
+            return "fire"                      # account safety is never deferred
+        if kind == "review" and g["review_without_ai"]:
+            return "review"                    # political/institutional: Diamant decides, no AI run
+        age_h = (t_now - dt.datetime.strptime(created, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)).total_seconds() / 3600
+        if age_h > g["max_queue_age_hours"]:
+            return "expired"                   # waited too long to still be news
+        h = t_now.astimezone(ZoneInfo(g["timezone"])).hour
+        qs, qe = g["quiet_start_hour"], g["quiet_end_hour"]
+        if (h >= qs or h < qe) if qs > qe else (qs <= h < qe):
+            return "defer"                     # nothing gets posted at night; wait for the morning
+        return "fire"
 
     def notice_once(self, kind, t_now, msg):
         day = t_now.strftime("%Y-%m-%d")
@@ -312,27 +381,62 @@ class Monitor:
         political = any(k in (title or "").lower() or k in (it.get("summary") or "").lower() for k in self.cfg.get("political_terms", []))
         payload = {"event_id": eid, "kind": "risk" if risk else ("review" if political else "news"), "score": sc, "reasons": reasons, "title": title,
                    "source": purl, "published": iso(it["published"]) if it["published"] else first,
-                   "excerpt": (it.get("summary") or "")[:400], "supporting": support, "domains": json.loads(doms)}
+                   "excerpt": (it.get("summary") or "")[:400], "supporting": support, "domains": json.loads(doms),
+                   "recent": self.recent_topics()}
         self.con.execute("update events set status='fired', score=?, reasons=?, fired_at=?, fire_count=fire_count+1 where id=?",
                          (sc, json.dumps(reasons), iso(self.clock()), eid))
         self.con.execute("insert into outbox(event_id,payload,created) values(?,?,?)", (eid, json.dumps(payload, ensure_ascii=False), iso(self.clock())))
 
+    def recent_topics(self):
+        """Titles already handled, so the run can check duplicates without reading the whole log."""
+        n = self.cfg["gate"]["recent_topics_in_payload"]
+        rows = self.con.execute("select title from published order by date desc limit ?", (n,)).fetchall()
+        rows += self.con.execute("select title from events where status='fired' order by fired_at desc limit ?", (n,)).fetchall()
+        seen, out = set(), []
+        for (t,) in rows:
+            if t and t not in seen:
+                seen.add(t); out.append(t[:90])
+        return out[:n]
+
     def flush(self, t_now):
         paused = self.cfg.get("paused") or os.path.exists(os.path.join(ROOT, "PAUSED"))
-        rows = self.con.execute("select id,payload,attempts from outbox where status in ('pending','retry') order by id").fetchall()
+        rows = self.con.execute("select o.id,o.payload,o.attempts,o.created from outbox o where o.status in ('pending','retry') "
+                                "order by json_extract(o.payload,'$.kind')='risk' desc, json_extract(o.payload,'$.score') desc, o.id").fetchall()
         if rows and paused:
             self.notice_once("paused", t_now, f"Paused: {len(rows)} event(s) waiting, nothing sent."); return
-        for oid, payload, att in rows:
-            if not self.budget_ok(t_now):
-                self.notice_once("budget", t_now, "Daily or monthly fire budget reached; events are waiting in outbox."); return
+        est = self.cfg["budget"]["est_tokens_per_run"]
+        sent_now = 0
+        for oid, payload, att, created in rows:
+            kind = json.loads(payload).get("kind")
+            decision = self.route(kind, created, t_now)
+            if decision == "review":
+                self.con.execute("update outbox set status='review' where id=?", (oid,)); self.stats["review"] += 1
+                self.notice_once("review", t_now, "Political/institutional event(s) wait for Diamant's manual review (data/review.json); no AI was used.")
+                continue
+            if decision == "expired":
+                self.con.execute("update outbox set status='expired' where id=?", (oid,)); self.stats["expired"] += 1; continue
+            if decision == "defer":
+                self.stats["deferred"] += 1; continue
+            budget = self.budget_ok(t_now)
+            if budget == "limit":
+                self.notice_once("budget", t_now, "Daily or monthly activation/token budget reached; events wait in outbox."); return
+            if budget == "gap" or sent_now >= self.cfg["budget"]["max_fires_per_run"]:
+                self.stats["deferred"] += 1; continue
             ok, info = self.fire(payload)
-            self.stats["ai_calls"] += 1 if ok else 0
             if ok:
-                self.stats["fired"] += 1
-                self.con.execute("update outbox set status='sent', attempts=?, session_url=? where id=?", (att + 1, info, oid))
+                sent_now += 1
+                self.stats["fired"] += 1; self.stats["ai_calls"] += 1; self.stats["est_tokens"] += est
+                self.con.execute("update outbox set status='sent', attempts=?, session_url=?, sent_at=?, est_tokens=? where id=?",
+                                 (att + 1, info, iso(t_now), est, oid))
             elif info == "auth":
                 self.con.execute("update outbox set status='retry', attempts=?, last_error=? where id=?", (att + 1, info, oid))
                 self.notice_once("auth", t_now, "Routine token rejected (401/403). Regenerate it and update the secret."); return
+            elif info.startswith("uncertain"):
+                # the request may have started a run; never retry, or the same event could start a second session
+                self.stats["ai_calls"] += 1; self.stats["est_tokens"] += est
+                self.con.execute("update outbox set status='uncertain', attempts=?, last_error=?, sent_at=?, est_tokens=? where id=?",
+                                 (att + 1, info, iso(t_now), est, oid))
+                self.notice_once("uncertain", t_now, f"Routine call timed out; not retried to avoid a duplicate run: {info}")
             else:
                 st = "failed" if att + 1 >= 6 else "retry"
                 self.con.execute("update outbox set status=?, attempts=?, last_error=? where id=?", (st, att + 1, info, oid))
@@ -389,6 +493,8 @@ def build_text(payload):
         lines.append(f"Ekstrakti: {p['excerpt']}")
     if p["supporting"]:
         lines.append("Burime mbështetëse: " + " | ".join(p["supporting"]))
+    if p.get("recent"):
+        lines.append("Tema të trajtuara së fundmi (kontrolli i dyfishimit, mos lexo gjithë log.json për këtë): " + " | ".join(p["recent"]))
     if p["kind"] == "review":
         lines.append("POLITIKË/INSTITUCION: REQUIRES_MANUAL_REVIEW. Mos planifiko në Buffer; ruaje vetëm si draft dhe kërko aprovimin e Diamantit (redaksia.md).")
     return "\n".join(lines)
@@ -408,8 +514,14 @@ def fire_routine(payload):
             return True, json.loads(r.read()).get("claude_code_session_url", "")
     except urllib.error.HTTPError as e:
         return (False, "auth") if e.code in (401, 403) else (False, f"http {e.code}")
+    except (TimeoutError, socket.timeout) as e:
+        return False, f"uncertain timeout {e}"
+    except urllib.error.URLError as e:
+        if isinstance(e.reason, (TimeoutError, socket.timeout)):
+            return False, f"uncertain timeout {e.reason}"
+        return False, f"net {e.reason}"  # no connection was made: safe to retry
     except Exception as e:
-        return False, f"net {e}"
+        return False, f"uncertain {e}"
 
 
 def sync_published(con):
@@ -419,12 +531,25 @@ def sync_published(con):
             con.execute("insert or ignore into published values(?,?,?,?)", (p.get("id") or p["title"], p["title"], p.get("url"), p.get("date")))
 
 
+def write_review(con):
+    """Events that need Diamant's decision, as a small file instead of an AI run."""
+    rows = [json.loads(p) for (p,) in con.execute("select payload from outbox where status='review' order by id desc limit 30")]
+    out = [{k: r.get(k) for k in ("event_id", "title", "source", "published", "score")} for r in rows]
+    path = os.path.join(ROOT, "data", "review.json")
+    old = open(path, encoding="utf-8").read() if os.path.exists(path) else None
+    new = json.dumps(out, ensure_ascii=False, indent=1) + "\n"
+    if new != old:
+        open(path, "w", encoding="utf-8").write(new)
+
+
 def main():
     cfg, sources = load("config.json"), load("sources.json")
     con = db_open(os.path.join(ROOT, "data", "state.db"))
     sync_published(con)
     m = Monitor(con, cfg, sources)
     stats = m.run()
+    write_review(con)
+    con.commit()
     print(json.dumps(stats))
     if m.attention:
         print("ATTENTION: " + " | ".join(m.attention))
