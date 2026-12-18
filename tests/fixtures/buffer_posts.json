@@ -1,0 +1,1330 @@
+[
+{
+"id": "6b233afbee13432a33a14b51",
+"text": "Google prezantoi një AI që të dëgjon edhe kur po flet. Në Kosovë, zhvilluesit mund ta provojnë tani.\n\nGemini Live Duplex",
+"dueAt": "2026-12-17T07:30:00.000Z",
+"sentAt": "2026-12-17T07:31:31.922Z",
+"tags": [],
+"assets": [
+{
+"type": "image"
+},
+{
+"type": "image"
+},
+{
+"type": "image"
+},
+{
+"type": "image"
+},
+{
+"type": "image"
+},
+{
+"type": "image"
+}
+],
+"metrics": [
+{
+"type": "reactions",
+"value": 2
+},
+{
+"type": "comments",
+"value": 0
+},
+{
+"type": "engagementRate",
+"value": 1.77
+},
+{
+"type": "views",
+"value": 440
+},
+{
+"type": "shares",
+"value": 0
+},
+{
+"type": "saves",
+"value": 0
+},
+{
+"type": "follows",
+"value": 0
+},
+{
+"type": "reach",
+"value": 113
+}
+],
+"metricsUpdatedAt": "2026-12-17T20:51:46.930Z"
+},
+{
+"id": "6b22af28c0caded622e2ee97",
+"text": "GPT-6.3 Astra e kupton videon. Leximi i buzëve pa zë nuk është veçori zyrtare. Ja dallimi.\n\nOpenAI e prezantoi GPT-6.3 A",
+"dueAt": "2026-12-16T17:30:00.000Z",
+"sentAt": "2026-12-16T17:31:28.462Z",
+"tags": [],
+"assets": [
+{
+"type": "video"
+}
+],
+"metrics": [
+{
+"type": "reactions",
+"value": 4
+},
+{
+"type": "comments",
+"value": 0
+},
+{
+"type": "engagementRate",
+"value": 1.88
+},
+{
+"type": "views",
+"value": 334
+},
+{
+"type": "shares",
+"value": 0
+},
+{
+"type": "saves",
+"value": 0
+},
+{
+"type": "totalTimeWatched",
+"value": 20.65
+},
+{
+"type": "averageTimeWatched",
+"value": 5.48
+},
+{
+"type": "reach",
+"value": 213
+}
+],
+"metricsUpdatedAt": "2026-12-17T20:51:46.962Z"
+},
+{
+"id": "6b2261ffe7ed928a3129f92e",
+"text": "",
+"dueAt": "2026-12-16T07:46:02.000Z",
+"sentAt": "2026-12-16T07:46:02.000Z",
+"tags": [],
+"assets": [
+{
+"type": "image"
+}
+],
+"metrics": [
+{
+"type": "views",
+"value": 173
+},
+{
+"type": "reach",
+"value": 136
+},
+{
+"type": "comments",
+"value": 0
+},
+{
+"type": "engagementRate",
+"value": 1.47
+},
+{
+"type": "reactions",
+"value": 2
+}
+],
+"metricsUpdatedAt": "2026-12-17T07:36:03.089Z"
+},
+{
+"id": "6b21bb4047f497f3275a737a",
+"text": "Në Kosovë, 45% e njerëzve përdorin AI gjeneruese. Në BE, 33%.\n\nKështu thonë të dhënat e Eurostat për vitin 2025, për nje",
+"dueAt": "2026-12-16T07:34:26.510Z",
+"sentAt": "2026-12-16T07:35:02.968Z",
+"tags": [],
+"assets": [
+{
+"type": "image"
+},
+{
+"type": "image"
+},
+{
+"type": "image"
+},
+{
+"type": "image"
+},
+{
+"type": "image"
+},
+{
+"type": "image"
+}
+],
+"metrics": [
+{
+"type": "reactions",
+"value": 4
+},
+{
+"type": "comments",
+"value": 0
+},
+{
+"type": "engagementRate",
+"value": 2.04
+},
+{
+"type": "views",
+"value": 643
+},
+{
+"type": "shares",
+"value": 0
+},
+{
+"type": "saves",
+"value": 0
+},
+{
+"type": "follows",
+"value": 0
+},
+{
+"type": "reach",
+"value": 196
+}
+],
+"metricsUpdatedAt": "2026-12-17T20:51:46.971Z"
+},
+{
+"id": "6b21e8788477b2935b37473c",
+"text": "",
+"dueAt": "2026-12-15T21:35:25.000Z",
+"sentAt": "2026-12-15T21:35:25.000Z",
+"tags": [],
+"assets": [
+{
+"type": "image"
+}
+],
+"metrics": [
+{
+"type": "views",
+"value": 203
+},
+{
+"type": "reach",
+"value": 149
+},
+{
+"type": "comments",
+"value": 0
+},
+{
+"type": "engagementRate",
+"value": 1.38
+},
+{
+"type": "reactions",
+"value": 2
+}
+],
+"metricsUpdatedAt": "2026-12-16T21:25:25.725Z"
+},
+{
+"id": "6b21b1d38d48d31854068752",
+"text": "ChatGPT tani mund ta drejtojë Mac-un tënd. \n\nOpenAI prezantoi më 14 dhjetor Skydive. ChatGPT e sheh ekranin, klikon, shk",
+"dueAt": "2026-12-15T21:32:04.034Z",
+"sentAt": "2026-12-15T21:32:53.019Z",
+"tags": [],
+"assets": [
+{
+"type": "image"
+},
+{
+"type": "image"
+},
+{
+"type": "image"
+},
+{
+"type": "image"
+},
+{
+"type": "image"
+},
+{
+"type": "image"
+},
+{
+"type": "image"
+}
+],
+"metrics": [
+{
+"type": "reactions",
+"value": 4
+},
+{
+"type": "comments",
+"value": 0
+},
+{
+"type": "engagementRate",
+"value": 1.95
+},
+{
+"type": "views",
+"value": 765
+},
+{
+"type": "shares",
+"value": 1
+},
+{
+"type": "saves",
+"value": 0
+},
+{
+"type": "follows",
+"value": 1
+},
+{
+"type": "reach",
+"value": 257
+}
+],
+"metricsUpdatedAt": "2026-12-17T20:51:46.988Z"
+},
+{
+"id": "6b21aad518d2555c38258f6e",
+"text": "Ke postuar foto me AI që duket si e vërtetë? Tani Instagrami e kërkon etiketën.\n\nMeta e shpalli më 2 dhjetor. Deri tani ",
+"dueAt": "2026-12-15T21:03:18.520Z",
+"sentAt": "2026-12-15T21:07:33.354Z",
+"tags": [],
+"assets": [
+{
+"type": "image"
+},
+{
+"type": "image"
+},
+{
+"type": "image"
+},
+{
+"type": "image"
+},
+{
+"type": "image"
+},
+{
+"type": "image"
+}
+],
+"metrics": [
+{
+"type": "reactions",
+"value": 7
+},
+{
+"type": "comments",
+"value": 0
+},
+{
+"type": "engagementRate",
+"value": 4.02
+},
+{
+"type": "views",
+"value": 710
+},
+{
+"type": "shares",
+"value": 1
+},
+{
+"type": "saves",
+"value": 0
+},
+{
+"type": "follows",
+"value": 0
+},
+{
+"type": "reach",
+"value": 199
+}
+],
+"metricsUpdatedAt": "2026-12-17T20:51:46.982Z"
+},
+{
+"id": "6b21a89d4745756c7efa3d20",
+"text": "Nje eksperience ndryshe n' Çamlıca Tower me dajon @ejup.h \n\n#Vlog #istambul",
+"dueAt": "2026-10-24T21:29:50.000Z",
+"sentAt": "2026-10-24T21:29:50.000Z",
+"tags": [],
+"assets": [
+{
+"type": "video"
+}
+],
+"metrics": [
+{
+"type": "reactions",
+"value": 24
+},
+{
+"type": "comments",
+"value": 6
+},
+{
+"type": "engagementRate",
+"value": 8.67
+},
+{
+"type": "views",
+"value": 879
+},
+{
+"type": "shares",
+"value": 6
+},
+{
+"type": "saves",
+"value": 0
+},
+{
+"type": "totalTimeWatched",
+"value": 192.56
+},
+{
+"type": "averageTimeWatched",
+"value": 24.43
+},
+{
+"type": "reach",
+"value": 415
+}
+],
+"metricsUpdatedAt": "2026-12-17T20:51:46.979Z"
+},
+{
+"id": "6b21a89d4745756c7efa3d1f",
+"text": "'Creator Studio' po rikthehet, por kete here me AI.\n\nMeta po e sjell si nje aplikacion te ri qe do t’i ndihmoje krijuesi",
+"dueAt": "2026-07-02T11:24:27.000Z",
+"sentAt": "2026-07-02T11:24:27.000Z",
+"tags": [],
+"assets": [
+{
+"type": "image"
+}
+],
+"metrics": [
+{
+"type": "reactions",
+"value": 12
+},
+{
+"type": "comments",
+"value": 1
+},
+{
+"type": "engagementRate",
+"value": 3.87
+},
+{
+"type": "views",
+"value": 1036
+},
+{
+"type": "shares",
+"value": 0
+},
+{
+"type": "saves",
+"value": 0
+},
+{
+"type": "follows",
+"value": 0
+},
+{
+"type": "reach",
+"value": 336
+}
+],
+"metricsUpdatedAt": "2026-12-17T20:51:46.956Z"
+},
+{
+"id": "6b21a89d4745756c7efa3d14",
+"text": "NEW | Meta ka kriju nje super mundesi per creators & media per me perfitu financiarisht nga programi \"Content Monetize\",",
+"dueAt": "2026-06-19T12:47:24.000Z",
+"sentAt": "2026-06-19T12:47:24.000Z",
+"tags": [],
+"assets": [
+{
+"type": "image"
+}
+],
+"metrics": [
+{
+"type": "reactions",
+"value": 11
+},
+{
+"type": "comments",
+"value": 0
+},
+{
+"type": "engagementRate",
+"value": 3.92
+},
+{
+"type": "views",
+"value": 1413
+},
+{
+"type": "shares",
+"value": 4
+},
+{
+"type": "saves",
+"value": 4
+},
+{
+"type": "follows",
+"value": 2
+},
+{
+"type": "reach",
+"value": 485
+}
+],
+"metricsUpdatedAt": "2026-12-17T20:51:46.945Z"
+},
+{
+"id": "6b21a89d4745756c7efa3d15",
+"text": "4 vite më parë lindi djali im, e prej asaj dite gjithçka e shoh ndryshe. Vendimet nuk i marr ma veç për veten, por për t",
+"dueAt": "2026-06-11T13:48:05.000Z",
+"sentAt": "2026-06-11T13:48:05.000Z",
+"tags": [],
+"assets": [
+{
+"type": "image"
+}
+],
+"metrics": [
+{
+"type": "reactions",
+"value": 56
+},
+{
+"type": "comments",
+"value": 13
+},
+{
+"type": "engagementRate",
+"value": 10.07
+},
+{
+"type": "views",
+"value": 2165
+},
+{
+"type": "shares",
+"value": 0
+},
+{
+"type": "saves",
+"value": 0
+},
+{
+"type": "follows",
+"value": 1
+},
+{
+"type": "reach",
+"value": 685
+}
+],
+"metricsUpdatedAt": "2026-12-17T20:51:46.951Z"
+},
+{
+"id": "6b21a89d4745756c7efa3d1e",
+"text": "@insidemedia_agency",
+"dueAt": "2026-02-05T13:35:52.000Z",
+"sentAt": "2026-02-05T13:35:52.000Z",
+"tags": [],
+"assets": [
+{
+"type": "image"
+},
+{
+"type": "image"
+},
+{
+"type": "image"
+},
+{
+"type": "image"
+}
+],
+"metrics": [
+{
+"type": "reactions",
+"value": 55
+},
+{
+"type": "comments",
+"value": 1
+},
+{
+"type": "engagementRate",
+"value": 10.5
+},
+{
+"type": "views",
+"value": 2067
+},
+{
+"type": "shares",
+"value": 1
+},
+{
+"type": "saves",
+"value": 0
+},
+{
+"type": "follows",
+"value": 0
+},
+{
+"type": "reach",
+"value": 543
+}
+],
+"metricsUpdatedAt": "2026-12-17T20:51:46.974Z"
+},
+{
+"id": "6b21a89d4745756c7efa3d18",
+"text": "Snowman ⛄️ 🫶",
+"dueAt": "2026-01-11T09:55:03.000Z",
+"sentAt": "2026-01-11T09:55:03.000Z",
+"tags": [],
+"assets": [
+{
+"type": "image"
+},
+{
+"type": "image"
+},
+{
+"type": "image"
+},
+{
+"type": "image"
+},
+{
+"type": "image"
+}
+],
+"metrics": [
+{
+"type": "reactions",
+"value": 47
+},
+{
+"type": "comments",
+"value": 3
+},
+{
+"type": "engagementRate",
+"value": 11.46
+},
+{
+"type": "views",
+"value": 1400
+},
+{
+"type": "shares",
+"value": 4
+},
+{
+"type": "saves",
+"value": 0
+},
+{
+"type": "follows",
+"value": 0
+},
+{
+"type": "reach",
+"value": 480
+}
+],
+"metricsUpdatedAt": "2026-12-17T20:51:46.976Z"
+},
+{
+"id": "6b21a89d4745756c7efa3d21",
+"text": "Prej 2022 Kina ka nxjerre nje rregullore per influenceret, duke kufizu prezencen e tyre ne tema me rendesi per opinonin,",
+"dueAt": "2025-10-24T09:34:39.000Z",
+"sentAt": "2025-10-24T09:34:39.000Z",
+"tags": [],
+"assets": [
+{
+"type": "image"
+}
+],
+"metrics": [
+{
+"type": "reactions",
+"value": 17
+},
+{
+"type": "comments",
+"value": 0
+},
+{
+"type": "engagementRate",
+"value": 3.35
+},
+{
+"type": "views",
+"value": 3385
+},
+{
+"type": "shares",
+"value": 0
+},
+{
+"type": "saves",
+"value": 0
+},
+{
+"type": "follows",
+"value": 0
+},
+{
+"type": "reach",
+"value": 507
+}
+],
+"metricsUpdatedAt": "2026-12-17T20:51:46.949Z"
+},
+{
+"id": "6b21a89d4745756c7efa3d23",
+"text": "Ky djale qe po e shijon me gjithe shpirt aromen e te vogles DOA, i dha epitetin e vellait (Big Brother) e mu' dhe Lindes",
+"dueAt": "2025-09-30T15:07:10.000Z",
+"sentAt": "2025-09-30T15:07:10.000Z",
+"tags": [],
+"assets": [
+{
+"type": "image"
+}
+],
+"metrics": [
+{
+"type": "reactions",
+"value": 61
+},
+{
+"type": "comments",
+"value": 13
+},
+{
+"type": "engagementRate",
+"value": 9.73
+},
+{
+"type": "views",
+"value": 4974
+},
+{
+"type": "shares",
+"value": 4
+},
+{
+"type": "saves",
+"value": 1
+},
+{
+"type": "follows",
+"value": 0
+},
+{
+"type": "reach",
+"value": 822
+}
+],
+"metricsUpdatedAt": "2026-12-17T20:51:46.947Z"
+},
+{
+"id": "6b21a89d4745756c7efa3d1d",
+"text": "",
+"dueAt": "2025-09-16T12:59:48.000Z",
+"sentAt": "2025-09-16T12:59:48.000Z",
+"tags": [],
+"assets": [
+{
+"type": "image"
+},
+{
+"type": "image"
+}
+],
+"metrics": [
+{
+"type": "reactions",
+"value": 53
+},
+{
+"type": "comments",
+"value": 0
+},
+{
+"type": "engagementRate",
+"value": 10.62
+},
+{
+"type": "views",
+"value": 4081
+},
+{
+"type": "shares",
+"value": 0
+},
+{
+"type": "saves",
+"value": 0
+},
+{
+"type": "follows",
+"value": 1
+},
+{
+"type": "reach",
+"value": 499
+}
+],
+"metricsUpdatedAt": "2026-12-17T20:51:46.960Z"
+},
+{
+"id": "6b21a89d4745756c7efa3d17",
+"text": "Sonte ne @folshqip.ch ne hapje te edicionit te 9 prezantuam suksesin ne shifra, prezencen e jashtezakonshme te emisionit",
+"dueAt": "2025-09-14T19:20:50.000Z",
+"sentAt": "2025-09-14T19:20:50.000Z",
+"tags": [],
+"assets": [
+{
+"type": "image"
+},
+{
+"type": "image"
+},
+{
+"type": "image"
+}
+],
+"metrics": [
+{
+"type": "reactions",
+"value": 23
+},
+{
+"type": "comments",
+"value": 2
+},
+{
+"type": "engagementRate",
+"value": 6
+},
+{
+"type": "views",
+"value": 3833
+},
+{
+"type": "shares",
+"value": 3
+},
+{
+"type": "saves",
+"value": 0
+},
+{
+"type": "follows",
+"value": 0
+},
+{
+"type": "reach",
+"value": 483
+}
+],
+"metricsUpdatedAt": "2026-12-17T20:51:46.964Z"
+},
+{
+"id": "6b21a89d4745756c7efa3d1a",
+"text": "Çerdhe mode: ON 🎒",
+"dueAt": "2025-09-01T06:43:57.000Z",
+"sentAt": "2025-09-01T06:43:57.000Z",
+"tags": [],
+"assets": [
+{
+"type": "image"
+},
+{
+"type": "image"
+}
+],
+"metrics": [
+{
+"type": "reactions",
+"value": 32
+},
+{
+"type": "comments",
+"value": 0
+},
+{
+"type": "engagementRate",
+"value": 7.36
+},
+{
+"type": "views",
+"value": 3207
+},
+{
+"type": "shares",
+"value": 0
+},
+{
+"type": "saves",
+"value": 0
+},
+{
+"type": "follows",
+"value": 0
+},
+{
+"type": "reach",
+"value": 435
+}
+],
+"metricsUpdatedAt": "2026-12-17T20:51:46.984Z"
+},
+{
+"id": "6b21a89d4745756c7efa3d26",
+"text": "Nëse do mu bo SMM, ky trajnim është për ty!",
+"dueAt": "2025-07-21T19:45:40.000Z",
+"sentAt": "2025-07-21T19:45:40.000Z",
+"tags": [],
+"assets": [
+{
+"type": "video"
+}
+],
+"metrics": [
+{
+"type": "reactions",
+"value": 16
+},
+{
+"type": "comments",
+"value": 0
+},
+{
+"type": "engagementRate",
+"value": 3.52
+},
+{
+"type": "views",
+"value": 775
+},
+{
+"type": "shares",
+"value": 1
+},
+{
+"type": "saves",
+"value": 1
+},
+{
+"type": "totalTimeWatched",
+"value": 62.75
+},
+{
+"type": "averageTimeWatched",
+"value": 6.71
+},
+{
+"type": "reach",
+"value": 512
+}
+],
+"metricsUpdatedAt": "2026-12-17T20:51:46.967Z"
+},
+{
+"id": "6b21a89d4745756c7efa3d1c",
+"text": "MALDI 3 🤍",
+"dueAt": "2025-06-11T17:44:55.000Z",
+"sentAt": "2025-06-11T17:44:55.000Z",
+"tags": [],
+"assets": [
+{
+"type": "image"
+},
+{
+"type": "image"
+},
+{
+"type": "image"
+}
+],
+"metrics": [
+{
+"type": "reactions",
+"value": 35
+},
+{
+"type": "comments",
+"value": 3
+},
+{
+"type": "engagementRate",
+"value": 10.58
+},
+{
+"type": "views",
+"value": 2233
+},
+{
+"type": "shares",
+"value": 0
+},
+{
+"type": "saves",
+"value": 0
+},
+{
+"type": "follows",
+"value": 0
+},
+{
+"type": "reach",
+"value": 359
+}
+],
+"metricsUpdatedAt": "2026-12-17T20:51:46.972Z"
+},
+{
+"id": "6b21a89d4745756c7efa3d16",
+"text": "",
+"dueAt": "2025-04-24T07:05:55.000Z",
+"sentAt": "2025-04-24T07:05:55.000Z",
+"tags": [],
+"assets": [
+{
+"type": "image"
+},
+{
+"type": "image"
+}
+],
+"metrics": [
+{
+"type": "reactions",
+"value": 52
+},
+{
+"type": "comments",
+"value": 0
+},
+{
+"type": "engagementRate",
+"value": 11.23
+},
+{
+"type": "views",
+"value": 2251
+},
+{
+"type": "shares",
+"value": 0
+},
+{
+"type": "saves",
+"value": 0
+},
+{
+"type": "follows",
+"value": 0
+},
+{
+"type": "reach",
+"value": 463
+}
+],
+"metricsUpdatedAt": "2026-12-17T20:51:46.958Z"
+},
+{
+"id": "6b21a89d4745756c7efa3d1b",
+"text": "Koha per t'i fikur dritat!\n\nBashke ekipen qe e vendosem ne nje tjeter nivel #BBVK3 (Ne foto mungon Flamuri, Blendi, Niti",
+"dueAt": "2025-01-25T03:43:18.000Z",
+"sentAt": "2025-01-25T03:43:18.000Z",
+"tags": [],
+"assets": [
+{
+"type": "image"
+},
+{
+"type": "image"
+}
+],
+"metrics": [
+{
+"type": "reactions",
+"value": 58
+},
+{
+"type": "comments",
+"value": 1
+},
+{
+"type": "engagementRate",
+"value": 6.73
+},
+{
+"type": "views",
+"value": 2824
+},
+{
+"type": "shares",
+"value": 0
+},
+{
+"type": "saves",
+"value": 1
+},
+{
+"type": "follows",
+"value": 0
+},
+{
+"type": "reach",
+"value": 892
+}
+],
+"metricsUpdatedAt": "2026-12-17T20:51:46.965Z"
+},
+{
+"id": "6b21a89d4745756c7efa3d24",
+"text": "🎯 4.3 MILIARDË+ SHIKIME! 👁\n\n📈 Big Brother VIP Kosova 3 ka thyer rekorde të reja dhe ka vendosur standarde të jashtëzakon",
+"dueAt": "2025-01-22T20:55:58.000Z",
+"sentAt": "2025-01-22T20:55:58.000Z",
+"tags": [],
+"assets": [
+{
+"type": "image"
+},
+{
+"type": "image"
+}
+],
+"metrics": [
+{
+"type": "reactions",
+"value": 3006
+},
+{
+"type": "comments",
+"value": 0
+},
+{
+"type": "engagementRate",
+"value": 1.49
+},
+{
+"type": "views",
+"value": 442506
+},
+{
+"type": "shares",
+"value": 136
+},
+{
+"type": "saves",
+"value": 155
+},
+{
+"type": "follows",
+"value": 19
+},
+{
+"type": "reach",
+"value": 221409
+}
+],
+"metricsUpdatedAt": "2026-12-17T20:51:46.952Z"
+},
+{
+"id": "6b21a89d4745756c7efa3d19",
+"text": "2🫶25",
+"dueAt": "2024-12-31T16:31:26.000Z",
+"sentAt": "2024-12-31T16:31:26.000Z",
+"tags": [],
+"assets": [
+{
+"type": "image"
+},
+{
+"type": "image"
+}
+],
+"metrics": [
+{
+"type": "reactions",
+"value": 66
+},
+{
+"type": "comments",
+"value": 4
+},
+{
+"type": "engagementRate",
+"value": 4.17
+},
+{
+"type": "views",
+"value": 3373
+},
+{
+"type": "shares",
+"value": 1
+},
+{
+"type": "saves",
+"value": 0
+},
+{
+"type": "follows",
+"value": 0
+},
+{
+"type": "reach",
+"value": 1704
+}
+],
+"metricsUpdatedAt": "2026-12-17T20:51:46.938Z"
+},
+{
+"id": "6b21a89d4745756c7efa3d25",
+"text": "Mbyllja e perkohshme (per 1 vit) e TikTok ne Shqiperi nuk e zgjidh \"problemin\" per te cilin eshte marre ky vendim, qe ko",
+"dueAt": "2024-12-23T08:53:56.000Z",
+"sentAt": "2024-12-23T08:53:56.000Z",
+"tags": [],
+"assets": [
+{
+"type": "image"
+}
+],
+"metrics": [
+{
+"type": "reactions",
+"value": 13
+},
+{
+"type": "comments",
+"value": 0
+},
+{
+"type": "engagementRate",
+"value": 1.88
+},
+{
+"type": "views",
+"value": 2150
+},
+{
+"type": "shares",
+"value": 1
+},
+{
+"type": "saves",
+"value": 2
+},
+{
+"type": "follows",
+"value": 0
+},
+{
+"type": "reach",
+"value": 850
+}
+],
+"metricsUpdatedAt": "2026-12-17T20:51:46.954Z"
+},
+{
+"id": "6b21a89d4745756c7efa3d22",
+"text": "Tregu i zi i IP-tv - Prononcim per @klankosovaofficial",
+"dueAt": "2024-12-21T23:46:36.000Z",
+"sentAt": "2024-12-21T23:46:36.000Z",
+"tags": [],
+"assets": [
+{
+"type": "video"
+}
+],
+"metrics": [
+{
+"type": "reactions",
+"value": 4
+},
+{
+"type": "comments",
+"value": 0
+},
+{
+"type": "engagementRate",
+"value": 0.67
+},
+{
+"type": "views",
+"value": 1473
+},
+{
+"type": "shares",
+"value": 0
+},
+{
+"type": "saves",
+"value": 1
+},
+{
+"type": "totalTimeWatched",
+"value": 140.93
+},
+{
+"type": "averageTimeWatched",
+"value": 8.19
+},
+{
+"type": "reach",
+"value": 750
+}
+],
+"metricsUpdatedAt": "2026-12-17T20:51:46.928Z"
+}
+]

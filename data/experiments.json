@@ -1,0 +1,91 @@
+{
+ "E2": {
+  "name": "Kënd praktik kundrejt lajmit",
+  "arms": {
+   "A": {
+    "tag": "E2-A-lajm",
+    "n": 0,
+    "n_measured": 0,
+    "last": "",
+    "posts": 0,
+    "reach": 0,
+    "median_reach": 0,
+    "follows_per_1k": 0.0,
+    "shares_saves_per_1k": 0.0,
+    "comments_per_1k": 0.0,
+    "watch_ratio": null
+   },
+   "B": {
+    "tag": "E2-B-praktik",
+    "n": 0,
+    "n_measured": 0,
+    "last": "",
+    "posts": 0,
+    "reach": 0,
+    "median_reach": 0,
+    "follows_per_1k": 0.0,
+    "shares_saves_per_1k": 0.0,
+    "comments_per_1k": 0.0,
+    "watch_ratio": null
+   }
+  },
+  "complete": false,
+  "verdict": null,
+  "next": "A"
+ },
+ "E3": {
+  "name": "Reels 9-14 s kundrejt 20-30 s",
+  "arms": {
+   "short": {
+    "tag": "E3-short",
+    "n": 0,
+    "n_measured": 0,
+    "last": "",
+    "posts": 0,
+    "reach": 0,
+    "median_reach": 0,
+    "follows_per_1k": 0.0,
+    "shares_saves_per_1k": 0.0,
+    "comments_per_1k": 0.0,
+    "watch_ratio": null
+   },
+   "long": {
+    "tag": "E3-long",
+    "n": 0,
+    "n_measured": 0,
+    "last": "",
+    "posts": 0,
+    "reach": 0,
+    "median_reach": 0,
+    "follows_per_1k": 0.0,
+    "shares_saves_per_1k": 0.0,
+    "comments_per_1k": 0.0,
+    "watch_ratio": null
+   }
+  },
+  "complete": false,
+  "verdict": null,
+  "next": "short"
+ },
+ "E1": {
+  "name": "Building with Diamant",
+  "arms": {
+   "building": {
+    "tag": "E1-building",
+    "n": 0,
+    "n_measured": 0,
+    "last": "",
+    "posts": 0,
+    "reach": 0,
+    "median_reach": 0,
+    "follows_per_1k": 0.0,
+    "shares_saves_per_1k": 0.0,
+    "comments_per_1k": 0.0,
+    "watch_ratio": null
+   }
+  },
+  "complete": false,
+  "verdict": null,
+  "next": null
+ }
+}
