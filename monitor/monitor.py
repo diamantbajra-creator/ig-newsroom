@@ -49,6 +49,7 @@ create table if not exists outbox(id integer primary key autoincrement, event_id
   sent_at text, est_tokens integer default 0);
 create table if not exists published(key text primary key, title text, url text, date text);
 create table if not exists notices(day text, kind text, primary key(day, kind));
+create table if not exists gate(key text primary key, value text);
 """
 
 
@@ -233,10 +234,10 @@ def is_risk(text, cfg):
 class Monitor:
     def __init__(self, con, cfg, sources, fetch=http_get, fire=None, clock=now, log=print, usage=None):
         self.con, self.cfg, self.sources, self.fetch, self.clock, self.log = con, cfg, sources, fetch, clock, log
-        self.usage = usage if usage is not None else {}  # session id -> measured cost in USD
+        self.usage = usage if usage is not None else {}  # session id -> measured total tokens
         self.fire = fire or fire_routine
         self.stats = {"checked": 0, "not_modified": 0, "new_items": 0, "ignored": 0, "held": 0, "duplicates": 0,
-                      "review": 0, "expired": 0, "deferred": 0, "fired": 0, "ai_calls": 0, "est_tokens": 0, "errors": 0}
+                      "review": 0, "expired": 0, "deferred": 0, "fired": 0, "ai_calls": 0, "est_tokens": 0, "held_for_capacity": 0, "errors": 0}
         self.attention = []
 
     def published_match(self, toks):
@@ -337,32 +338,57 @@ class Monitor:
                 return f"same-product:{sorted(same)[0]}:{fid}"
         return None
 
-    def spent_usd(self, prefix):
-        """Cost of runs fired in a day/month: the measured cost of the session when known, otherwise the estimate."""
-        est = self.cfg["budget"]["est_usd_per_run"]
-        total = 0.0
-        for (url,) in self.con.execute("select session_url from outbox where status in ('sent','uncertain') and substr(sent_at,1,?)=?",
-                                       (len(prefix), prefix)):
-            sid = (url or "").rsplit("/", 1)[-1]
-            total += self.usage.get(sid, est)
-        return total
+    def gate_get(self, key, default=None):
+        r = self.con.execute("select value from gate where key=?", (key,)).fetchone()
+        return r[0] if r else default
+
+    def gate_set(self, key, value):
+        self.con.execute("insert or replace into gate values(?,?)", (key, str(value)))
+
+    @staticmethod
+    def window_start(t, kind):
+        d = t.date()
+        d = {"day": d, "week": d - dt.timedelta(days=d.weekday()), "month": d.replace(day=1)}[kind]
+        return d.isoformat() + "T00:00:00Z"
+
+    def used(self, since):
+        """Runs and tokens fired since a window start. Measured tokens of the session when known, otherwise the estimate."""
+        n = tokens = 0
+        for url, est in self.con.execute("select session_url, est_tokens from outbox where status in ('sent','uncertain') and sent_at>=?", (since,)):
+            n += 1
+            tokens += self.usage.get((url or "").rsplit("/", 1)[-1], est or self.cfg["budget"]["est_tokens_per_run"])
+        return n, tokens
+
+    def hold_until(self, t_now):
+        """When Claude activation may resume: the later of the automatic back-off and a manual hold (data/hold_until.txt)."""
+        holds = [self.gate_get("hold_until")]
+        path = os.path.join(ROOT, "data", "hold_until.txt")
+        if os.path.exists(path):
+            holds.append(open(path, encoding="utf-8").read().strip() or None)
+        holds = [h for h in holds if h and h > iso(t_now)]
+        return max(holds) if holds else None
+
+    def register_failure(self, t_now, info):
+        """Capacity-aware back-off: one retry window that grows, instead of a retry on every 30-minute cycle."""
+        h = self.cfg["budget"]["hold"]
+        level = int(self.gate_get("hold_level", 0)) + 1
+        delay = min(h["base_minutes"] * 2 ** (level - 1), h["max_minutes"]) * 60
+        m = re.search(r"retry-after=(\d+)", info)
+        if m:
+            delay = max(delay, min(int(m.group(1)), h["max_minutes"] * 60))
+        until = iso(t_now + dt.timedelta(seconds=delay))
+        self.gate_set("hold_level", level); self.gate_set("hold_until", until)
+        return until
 
     def budget_ok(self, t_now):
-        """Activations, tokens and dollars are counted on the day they were SENT (fire time), never the queue day."""
-        day, month = t_now.strftime("%Y-%m-%d"), t_now.strftime("%Y-%m")
-        b = self.cfg["budget"]
-        if self.spent_usd(day) + b["est_usd_per_run"] > b["max_usd_per_day"] or \
-           self.spent_usd(month) + b["est_usd_per_run"] > b["max_usd_per_month"]:
-            return "cost"
-        q = "select count(*), coalesce(sum(est_tokens),0) from outbox where status in ('sent','uncertain') and substr(sent_at,1,{})=?"
-        d, dtok = self.con.execute(q.format(10), (day,)).fetchone()
-        m, mtok = self.con.execute(q.format(7), (month,)).fetchone()
+        """Runs and tokens are counted on the day/week/month they were SENT (fire time), never the queue day.
+        These are limits on the share of the Claude subscription this routine may use; dollars play no role."""
         b = self.cfg["budget"]
         est = b["est_tokens_per_run"]
-        if d >= b["max_fires_per_day"] or m >= b["max_fires_per_month"]:
-            return "limit"
-        if dtok + est > b["max_tokens_per_day"] or mtok + est > b["max_tokens_per_month"]:
-            return "limit"
+        for kind in ("day", "week", "month"):
+            n, tok = self.used(self.window_start(t_now, kind))
+            if n >= b[f"max_fires_per_{kind}"] or tok + est > b[f"max_tokens_per_{kind}"]:
+                return "limit"
         last = self.con.execute("select max(sent_at) from outbox where status in ('sent','uncertain')").fetchone()[0]
         if last and (t_now - dt.datetime.strptime(last, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)).total_seconds() < b["min_gap_minutes"] * 60:
             return "gap"
@@ -421,6 +447,12 @@ class Monitor:
             self.notice_once("paused", t_now, f"Paused: {len(rows)} event(s) waiting, nothing sent."); return
         est = self.cfg["budget"]["est_tokens_per_run"]
         sent_now = 0
+        hold = self.hold_until(t_now)
+        if rows and hold:
+            self.stats["held_for_capacity"] = len(rows)
+            self.notice_once("capacity", t_now, f"Claude activation waits until {hold} (subscription capacity / rate limit); "
+                             f"{len(rows)} event(s) queued. Monitoring continues without AI; no retries until then.")
+            return
         for oid, payload, att, created in rows:
             kind = json.loads(payload).get("kind")
             decision = self.route(kind, created, t_now)
@@ -433,12 +465,8 @@ class Monitor:
             if decision == "defer":
                 self.stats["deferred"] += 1; continue
             budget = self.budget_ok(t_now)
-            if budget == "cost":
-                b = self.cfg["budget"]
-                self.notice_once("cost", t_now, f"Cost cap reached (${self.spent_usd(t_now.strftime('%Y-%m')):.2f} this month of ${b['max_usd_per_month']}, "
-                                 f"${self.spent_usd(t_now.strftime('%Y-%m-%d')):.2f} today of ${b['max_usd_per_day']}); no new Claude runs until the cap allows one."); return
             if budget == "limit":
-                self.notice_once("budget", t_now, "Daily or monthly activation/token budget reached; events wait in outbox."); return
+                self.notice_once("budget", t_now, "Run/token share of the subscription reached for the day, week or month; events wait in outbox, no AI until it allows one."); return
             if budget == "gap" or sent_now >= self.cfg["budget"]["max_fires_per_run"]:
                 self.stats["deferred"] += 1; continue
             ok, info = self.fire(payload)
@@ -447,6 +475,7 @@ class Monitor:
                 self.stats["fired"] += 1; self.stats["ai_calls"] += 1; self.stats["est_tokens"] += est
                 self.con.execute("update outbox set status='sent', attempts=?, session_url=?, sent_at=?, est_tokens=? where id=?",
                                  (att + 1, info, iso(t_now), est, oid))
+                self.gate_set("hold_level", 0); self.gate_set("hold_until", "")
             elif info == "auth":
                 self.con.execute("update outbox set status='retry', attempts=?, last_error=? where id=?", (att + 1, info, oid))
                 self.notice_once("auth", t_now, "Routine token rejected (401/403). Regenerate it and update the secret."); return
@@ -459,8 +488,11 @@ class Monitor:
             else:
                 st = "failed" if att + 1 >= 6 else "retry"
                 self.con.execute("update outbox set status=?, attempts=?, last_error=? where id=?", (st, att + 1, info, oid))
+                until = self.register_failure(t_now, info)
+                self.notice_once("capacity", t_now, f"Claude activation failed ({info}); waiting until {until} before any retry. Monitoring continues without AI.")
                 if st == "failed":
                     self.notice_once("failed", t_now, f"Gave up firing event after 6 attempts: {info}")
+                return
 
     def run(self):
         t_now = self.clock()
@@ -537,7 +569,10 @@ def fire_routine(payload):
         with urllib.request.urlopen(req, timeout=30) as r:
             return True, json.loads(r.read()).get("claude_code_session_url", "")
     except urllib.error.HTTPError as e:
-        return (False, "auth") if e.code in (401, 403) else (False, f"http {e.code}")
+        if e.code in (401, 403):
+            return False, "auth"
+        ra = e.headers.get("Retry-After") if e.headers else None
+        return False, f"http {e.code}" + (f" retry-after={int(ra)}" if ra and ra.strip().isdigit() else "")
     except (TimeoutError, socket.timeout) as e:
         return False, f"uncertain timeout {e}"
     except urllib.error.URLError as e:
@@ -556,11 +591,13 @@ def sync_published(con):
 
 
 def load_usage():
-    """Measured cost per session from data/usage.json (filled by tools/record_usage.py from the sessions' own usage)."""
+    """Measured tokens per session from data/usage.json (filled by tools/record_usage.py from the sessions' own usage).
+    The dollar figures in that file are an API-price equivalent for comparison only; nothing here is billed."""
     path = os.path.join(ROOT, "data", "usage.json")
     if not os.path.exists(path):
         return {}
-    return {r["session"]: r["cost_usd"] for r in json.load(open(path, encoding="utf-8"))["runs"] if r.get("cost_usd") is not None}
+    keys = ("input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens")
+    return {r["session"]: sum(r.get(k, 0) for k in keys) for r in json.load(open(path, encoding="utf-8"))["runs"]}
 
 
 def write_review(con):
