@@ -495,6 +495,11 @@ def build_text(payload):
         lines.append("Burime mbështetëse: " + " | ".join(p["supporting"]))
     if p.get("recent"):
         lines.append("Tema të trajtuara së fundmi (kontrolli i dyfishimit, mos lexo gjithë log.json për këtë): " + " | ".join(p["recent"]))
+    brief = os.path.join(ROOT, "data", "growth_brief.txt")
+    if os.path.exists(brief):
+        line = open(brief, encoding="utf-8").read().strip().splitlines()
+        if line:
+            lines.append(line[0][:400])  # one line of KPIs from growth/metrics.py, computed without AI
     if p["kind"] == "review":
         lines.append("POLITIKË/INSTITUCION: REQUIRES_MANUAL_REVIEW. Mos planifiko në Buffer; ruaje vetëm si draft dhe kërko aprovimin e Diamantit (redaksia.md).")
     return "\n".join(lines)

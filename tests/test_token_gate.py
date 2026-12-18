@@ -114,6 +114,21 @@ class Gate(unittest.TestCase):
         txt = M.build_text(json.dumps(self.fire.calls[0]))
         self.assertIn("Kosova te Eurostat", txt); self.assertLess(len(txt), 2000)
 
+    def test_growth_brief_line_is_appended_when_present(self):
+        path = os.path.join(M.ROOT, "data", "growth_brief.txt")
+        existed = os.path.exists(path)
+        old = open(path, encoding="utf-8").read() if existed else None
+        try:
+            open(path, "w", encoding="utf-8").write("GROWTH 7d: reach 1200, follows 14; E2: radhazi B\nignored second line\n")
+            txt = M.build_text(json.dumps({"event_id": 1, "kind": "news", "score": 80, "reasons": [], "title": "T",
+                                           "source": "https://x", "published": "", "excerpt": "", "supporting": []}))
+            self.assertTrue(txt.endswith("GROWTH 7d: reach 1200, follows 14; E2: radhazi B"))
+        finally:
+            if existed:
+                open(path, "w", encoding="utf-8").write(old)
+            else:
+                os.remove(path)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
